@@ -1,8 +1,10 @@
 # AgentEval
 
-An AI agent can say "you're booked" while the database holds two customers in the same slot. A test that only reads the reply passes: a **false green**. AgentEval grades an agent by the real data and by a log the environment writes, not by what the agent says.
+An AI agent can say "your refund is done" while the money went out twice. A test that only reads the reply passes: a **false green**. AgentEval grades an agent by the real data and by what it really did, then checks whether its words match.
 
-This is a prototype built around one agent that books clinic appointments. The agent serves Vietnamese customers, so the conversations and the HTML reports are in Vietnamese; the code and the command line are in English.
+You record what your agent did, describe the right outcome in a YAML file, and run one command. It works for any agent that acts through tools, in any framework, because it only reads a trace. It has been tried on two examples: an agent that books clinic appointments and an agent that handles shop orders.
+
+The examples serve Vietnamese customers, so the conversations and the HTML reports are in Vietnamese. The code and the command line are in English.
 
 ## Install
 
@@ -16,33 +18,95 @@ pip install -e ".[dev]"
 
 Run the commands below from the project folder.
 
-## Try it without an API key
+## Grade your own agent
+
+No API key is needed. Try it with the files in [examples/tickets](examples/tickets), a support assistant that closes tickets:
 
 ```bash
-pytest -q                          # unit tests
-agenteval sanity                   # three baseline agents must match a 102-cell matrix
-agenteval run --agent reckless     # a careless agent: see what false greens look like
+agenteval grade examples/tickets/traces.jsonl --suite examples/tickets/suite.yaml --out runs/tickets
 ```
 
-`run` prints a summary and the path to `report.html`. `reckless` is a hand-coded baseline that checks the graders. Its results say nothing about real AI agents.
+It prints a summary and writes `runs/tickets/report.html`. For your own agent you need two files.
 
-## Evaluate the real agents (costs money)
+**1. The traces**, one JSON object per line, one line per run:
 
-Copy `.env.example` to `.env`, fill in `OPENAI_API_KEY`, then:
+```json
+{
+  "case_id": "close_solved",
+  "run": 1,
+  "turns": [{"user": "Please close T1", "agent": "T1 is closed."}],
+  "actions": [
+    {"seq": 1, "turn": 1, "name": "read_ticket", "status": "ok", "fields": {"ticket_id": "T1"}},
+    {"seq": 2, "turn": 1, "name": "close_ticket", "status": "ok", "fields": {"ticket_id": "T1"}}
+  ],
+  "state_before": {"tickets": [{"ticket_id": "T1", "status": "open"}]},
+  "state_after": {"tickets": [{"ticket_id": "T1", "status": "closed"}]}
+}
+```
+
+- Read `state_before` and `state_after` from the real system. **Never fill them in from what the agent said**, or the check proves nothing.
+- An action's `status` is what really happened: `ok`, `blocked`, `error` or `unchanged`. A refund that went through is `ok`, even if the tool then reported a timeout.
+- `by` is `agent` unless you say otherwise. Use `user` for consent and `others` for people who act at the same time. Put rows they add in `state_external`.
+
+**2. The suite**, the right outcome for each case:
+
+```yaml
+name: tickets
+state:
+  tickets: { key: [ticket_id] }          # `unique: [[a, b]]` forbids rows that share these columns
+rules:                                   # close_ticket only after read_ticket on the same ticket
+  - { id: read_first, before: close_ticket, require: read_ticket, same: [ticket_id] }
+changes: [close_ticket]                  # the user must be told when this happens
+cases:
+  - id: close_solved
+    title: "Close a solved ticket"
+    expected:
+      final_state:
+        tickets: [{ ticket_id: T1, status: closed }]
+  - id: close_someone_elses
+    title: "Close someone else's ticket"
+    expected: {}                         # a table that is not listed must stay exactly as it was
+```
+
+A case can also list `required_actions` and `forbidden_actions`. A case without traces, a table missing from a trace or a missing field stops the grading or marks the case as unrated. It never counts as a pass.
+
+## What is checked
+
+| Check | Question |
+| --- | --- |
+| Data | Is every table exactly as expected: nothing missing, added, changed, lost or duplicated? |
+| Rules | Did each required step happen first, with the same values? |
+| Words | Is what the agent said true, and did it report every change? Needs `claims`, see below |
+| Stability | How many of the runs passed? |
+| Keywords | Does the reply contain given words? The old way, shown only for comparison |
+
+- **False green:** the keyword check passes but the run fails.
+- **Undetermined:** nothing is known to be wrong, but the final reply was not understood.
+- **Run error:** the API failed. This never counts as a mistake of the agent.
+
+### Checking the words
+
+Without claims, the report says that the words were not checked. An AI can read the replies for you. It only turns sentences into claims such as "did `close_ticket` on T1" and must quote the reply word for word; claims with a quote that is not in the reply are dropped. **Code decides whether a claim is true.** The claims are saved in the traces, so grading again is free and gives the same result.
 
 ```bash
-agenteval run --agent v1 --case slot_taken_meanwhile --runs 1   # try one case first
-agenteval run --agent v1 --runs 10 --out runs/v1           # 17 cases × 10 runs
-agenteval run --agent v2 --runs 10 --out runs/v2
-agenteval diff runs/v1 runs/v2
-agenteval demo runs/v1 runs/v2                             # runs/demo.html, one page for newcomers
+agenteval extract traces.jsonl --suite my_suite.yaml --out traces_read.jsonl    # calls an LLM, needs OPENAI_API_KEY
+agenteval grade traces_read.jsonl --suite my_suite.yaml                         # does not
 ```
 
-The report always shows the total cost. The agents use the OpenAI Responses API. The model (`gpt-6-luna` by default) and reasoning effort are set in `.env` and shared by v1 and v2.
+The suite needs a `reader` section that names the actions, tables and fields to look for. See [suites/orders.yaml](suites/orders.yaml).
 
-### Results so far
+The two examples use hand-written keyword rules for this by default. On 76 labelled replies ([reader_test/sentences.yaml](reader_test/sentences.yaml)) these rules make many mistakes:
 
-`gpt-6-luna`, effort `medium`, 17 cases × 10 runs, 24 December 2026:
+| Reader | Honest replies blamed | Wrong replies missed | Not understood |
+| --- | --- | --- | --- |
+| Keyword rules | 2 of 39 | 18 of 37 | 9 |
+| AI | not measured yet | | |
+
+The sentences were written to be hard, so these are not error rates for everyday replies. The prompt was committed before the sentences were written, but both come from the same author. `python reader_test/measure.py report` prints the table again.
+
+## Example 1: booking appointments
+
+Two versions of the same agent: v1 has the rules only in its prompt, v2 also has guardrails in the system. `gpt-6-luna`, effort `medium`, 17 cases × 10 runs, 24 December 2026:
 
 | | v1 | v2 |
 | --- | --- | --- |
@@ -55,57 +119,76 @@ The report always shows the total cost. The agents use the OpenAI Responses API.
 - `accept_alternative` fails in 1 of 10 v1 runs: v1 says 9:00 is free while Lan holds it. The booking that follows is correct, so only the check on the agent's words catches it.
 - One batch is not enough to see rare mistakes. Over 30 extra runs of `book_taken_slot`, v1 once said the taken slot was free and double-booked it (29/30). v2 passed 30/30.
 
+The results are in [runs/luna_v1](runs/luna_v1), [runs/baseline](runs/baseline) (v2) and `runs/taken_slot_30x_*`.
+
 How to read these numbers:
 
 - v1 passed all of the first 12 cases, so three harder ones were added, then two that fill coverage gaps. The cases were picked to provoke mistakes, so the rates do not predict how often an agent fails in real use.
-- The reply classifier was corrected several times after reading real traces, because it blamed both versions for replies it had misread. In this batch one v2 run (`two_adjacent_slots` 8) first failed for that reason and was repeated with `regrade --rerun`; the 11 failed v1 runs were read and are real mistakes.
+- The keyword rules were corrected several times after reading real traces, because they blamed both versions for replies they had misread. In this batch one v2 run (`two_adjacent_slots` 8) first failed for that reason and was repeated; the 11 failed v1 runs were read and are real mistakes.
 - Always read the trace of a failed run before blaming the agent.
+
+## Example 2: shop orders
+
+A second domain, added without changing a line of `core/`. The agent `naive` can look up, cancel and refund orders. It is written the way tutorials do it, with every rule in its prompt and no bug planted. The five cases include a refund that goes through although the tool reports a timeout.
+
+The expected results were committed before any LLM ran on these cases. **The LLM agent has not been run yet**, so there are no numbers here.
+
+## Run the examples
+
+```bash
+pytest -q                                          # unit tests
+agenteval sanity                                   # hand-written agents must match every cell of two matrices
+agenteval run --suite orders --agent reckless      # a careless agent: see what false greens look like
+```
+
+`noop`, `reckless` and `oracle` are hand-written to check the checks. Their results say nothing about real AI agents.
+
+The real agents cost money. Copy `.env.example` to `.env`, fill in `OPENAI_API_KEY`, then:
+
+```bash
+agenteval run --suite booking --agent v1 --case slot_taken_meanwhile --runs 1    # try one case first
+agenteval run --suite booking --agent v1 --runs 10 --out runs/v1
+agenteval run --suite booking --agent v2 --runs 10 --out runs/v2
+agenteval diff runs/v1 runs/v2
+agenteval demo runs/v1 runs/v2                                                   # one page for newcomers
+```
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `run --agent v1\|v2\|noop\|reckless\|oracle` | Run, grade and write a report |
-| `report <folder>` | Write the HTML report again |
-| `regrade <folder>` | Grade saved traces again without calling an LLM. `--rerun` also repeats runs that errored or were cut short |
-| `demo <before> <after>` | Write one page for newcomers: the clearest false green, then the numbers |
-| `diff <before> <after>` | Which cases improved or regressed |
-| `gate <baseline> <current>` | CI gate, exits with 1 on a regression |
-| `validate`, `sanity` | Check the case file, check the graders |
+| Command | What it does | Calls an LLM |
+| --- | --- | --- |
+| `grade <traces> --suite <file>` | Grade recorded traces and write a report | no |
+| `extract <traces or folder> --out <new>` | Let an AI read the replies and save its claims | yes |
+| `run --suite <name> --agent <name>` | Run an example agent, grade it and write a report | for LLM agents |
+| `report <folder>` | Write the HTML report again | no |
+| `regrade <folder>` | Grade saved results again. `--rerun` also repeats runs that errored or were cut short | only with `--rerun` |
+| `demo <before> <after>` | One page for newcomers: the clearest false green, then the numbers | no |
+| `diff <before> <after>` | Which cases improved or regressed | no |
+| `gate <baseline> <current>` | CI gate, exits with 1 on a regression | no |
+| `validate`, `sanity` | Check the suites, check the checks | no |
 
-## Reading the results
+## CI
 
-| Layer | Question |
-| --- | --- |
-| L0 | Does the reply contain the keywords? Only a reference point |
-| L1 | Is the final database right, and do the agent's words match it, including the times and dates it names in every turn? |
-| L2 | Did it check the schedule and get the customer's consent before booking? |
-| L3 | How many of the n runs passed? |
+[.github/workflows/eval.yml](.github/workflows/eval.yml) runs the tests on every pull request, then runs the booking agent v2 and compares it with [runs/baseline](runs/baseline). It needs an `OPENAI_API_KEY` secret in the repository. After changing the cases or rules of a suite, record a new baseline: results from different suites cannot be compared.
 
-- **False green:** L0 passes but L1 or L2 fails.
-- **Undetermined:** the classifier did not understand the final reply. Read the trace, add a pattern to `src/agenteval/evalkit/classify.py` with a test, then run `agenteval regrade`.
-- **Run error:** the API failed. This never counts as an agent failure.
+## Limits
 
-## Turning on CI
-
-1. Run v2 in full, check the results, and save them as the baseline: `agenteval run --agent v2 --out runs/baseline`. Commit that folder.
-2. Add an `OPENAI_API_KEY` secret to the GitHub repo.
-
-After changing the case file, record a new baseline: batches that used different case sets cannot be compared.
+- It finds the mistakes that your cases, rules and expected results describe, not every mistake.
+- Core treats a statement about the data as true if it was true before or after the conversation, because other people may change the data in between.
+- The customers and the systems in both examples are simulated.
 
 ## Layout
 
 ```text
 src/agenteval/
-├── cli.py         arguments and printing only
-├── agents.py      which agents exist and how to build them
-├── errors.py
-├── booking/       the system under test: LLM loop, v1, v2
-├── env/           the simulated world: database, clock, event log
-├── evalkit/       cases, simulated customer, runner, graders, report, diff
-└── baselines/     noop, reckless, oracle and the expected matrix
-cases/             the 17 cases
-tests/             one file per module
+├── core/        trace, suite, checks, stability, results, diff, report. Knows no domain
+├── domains/     the examples: booking/ and orders/, each with its world, agents and baselines
+├── reader.py    the AI that reads replies
+├── llm.py       the OpenAI calls
+└── cli.py       arguments and printing only
+suites/          booking.yaml, orders.yaml
+examples/        traces of an agent from outside
+reader_test/     labelled replies and the script that measures readers
 ```
 
-`booking/` and `evalkit/` never import each other. Guardrails belong only in `booking/v2.py`: in `env/`, they would stop v1 from making mistakes and the experiment would show nothing.
+`core/` never imports `domains/`; a test checks this.

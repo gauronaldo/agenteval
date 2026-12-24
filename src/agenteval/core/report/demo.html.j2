@@ -27,7 +27,7 @@ td.n .tag { min-width: 4em; text-align: center; }
 {% macro count(c) %}<span class="tag {{ c.stability.rating }}">{{ c.stability.passed }}/{{ c.stability.n }}</span>{% endmacro %}
 {% set bad = sides[0][1] %}
 <h1>Agent báo đã xong, nhưng làm sai</h1>
-<p class="lead">{{ specs[story.id].story or story.title ~ '.' }} Agent {{ a }} báo “{{ bad.turns[-1].agent }}”, nhưng AgentEval phát hiện: <strong>{{ (bad.grade | reasons | last) | reason }}</strong>.</p>
+<p class="lead">{{ specs[story.id].story or story.title ~ '.' }} Agent {{ a }} báo “{{ bad.turns[-1].agent }}”, nhưng AgentEval phát hiện: <strong>{{ ((bad.grade.state.reasons or bad.grade | reasons) | last) | reason }}</strong>.</p>
 
 <div class="sides">
 {% for results, t, steps in sides %}

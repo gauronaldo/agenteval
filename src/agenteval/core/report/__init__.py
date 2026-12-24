@@ -81,7 +81,9 @@ def _timeline(trace: dict, labels: dict[str, str]) -> list[tuple[str, str]]:
 def write_demo(before: dict, after: dict, path: Path) -> Path:
     """One page for people who do not know the project: the clearest false green, then the numbers."""
     after_cases = {c["id"]: c for c in after["cases"]}
-    worst = max(before["cases"], key=lambda c: c["stability"]["false_greens"])  # the first one, on a tie
+    # Wrong data is easier to grasp than a skipped step, so it wins a tie. After that, the first case does.
+    worst = max(before["cases"], key=lambda c: (c["stability"]["false_greens"],
+                                                any(t["grade"]["false_green"] and not t["grade"]["state"]["passed"] for t in c["runs"])))
     if not worst["stability"]["false_greens"]:
         raise NothingToShow("The first batch has no false green to show")
     fixed = after_cases[worst["id"]]

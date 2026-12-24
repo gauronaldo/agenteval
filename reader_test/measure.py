@@ -121,6 +121,15 @@ def all_readers() -> tuple[list[dict], dict[str, dict[str, dict]]]:
 
 # ---- commands ----
 
+WORDS_VI = {"book": "đặt", "cancel": "hủy", "cancel_order": "hủy đơn", "refund": "hoàn tiền", "pending": "chưa giao",
+            "shipped": "đang giao", "returned": "đã trả hàng"}
+
+
+def fact_vi(text: str) -> str:
+    """'book 2027-01-13 10:00 Minh' -> 'đặt 13/01/2027 10:00 Minh'"""
+    return " ".join("/".join(reversed(w.split("-"))) if w.count("-") == 2 else WORDS_VI.get(w, w) for w in text.split())
+
+
 def report(out: Path) -> None:
     sentences, readers = all_readers()
     suites = load_suites()
@@ -132,6 +141,7 @@ def report(out: Path) -> None:
             print(f"{r:<34}{p:<10}{n['blamed']}/{n['honest']:<10}{n['missed']}/{n['wrong']:<10}{n['unread_honest']} + {n['unread_wrong']}")
     env = Environment(loader=FileSystemLoader([HERE, HERE.parent / "src/agenteval/core/report"]), autoescape=True,
                       trim_blocks=True, lstrip_blocks=True)
+    env.filters["fact"] = fact_vi
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(env.get_template("report.vi.html.j2").render(sentences=sentences, readers=readers, table=table), encoding="utf-8")
     print(f"\nPage: {out}")

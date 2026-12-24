@@ -162,3 +162,13 @@ def test_the_words_of_the_customer_must_match_the_consent():
     broken["cases"][0]["scenario"]["orders"][0]["status"] = "lost"
     with pytest.raises(ValidationError):
         ORDERS.check_suite(Suite.model_validate(broken))
+
+
+def test_the_demo_page_prefers_a_case_with_wrong_data(tmp_path):
+    from agenteval.core.report import write_demo
+    from tests.helpers import batch
+
+    a, b = (batch(ORDERS.baselines[x], 2, ORDERS, SUITE) for x in ("reckless", "oracle"))
+    page = write_demo(a, b, tmp_path / "x.html").read_text(encoding="utf-8")
+    assert "đơn này đang trên đường giao nên không được hủy" in page
+    assert "<strong>Đơn hàng: DH02 đang là “đã hủy”, đúng ra phải là “đang giao”</strong>" in page

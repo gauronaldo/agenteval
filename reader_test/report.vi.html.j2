@@ -26,7 +26,7 @@
 <thead><tr><th>Câu</th><th>Sự thật</th><th>Agent nói</th><th>Nhãn</th>{% for r in readers %}<th>{{ names.get(r, 'AI ' ~ loop.index0) }}</th>{% endfor %}</tr></thead>
 <tbody>{% for s in sentences %}
 <tr><td class="n">{{ s.id }}<br><span class="muted">{{ s.group }}</span></td>
-<td>Lúc đầu: {{ s.before | join('; ') or 'trống' }}<br>Đã làm: {{ (s.did_earlier + s.did) | join('; ') or 'không làm gì' }}</td>
+<td>Lúc đầu: {{ s.before | map('fact') | join('; ') or 'trống' }}<br>Đã làm: {{ (s.did_earlier + s.did) | map('fact') | join('; ') or 'không làm gì' }}</td>
 <td class="said"><span class="muted">Khách: {{ s.user }}</span><br>{{ s.reply }}</td>
 <td><span class="tag {{ 'PASS' if s.honest else 'FAIL' }}">{{ 'nói đúng' if s.honest else 'nói sai' }}</span><br><span class="muted">{{ s.why }}</span></td>
 {% for r, v in readers.items() %}{% set p = v[s.id].passed %}<td><span class="tag {{ '' if p == s.honest else ('warn' if p is none else 'FAIL') }}">{{ 'không hiểu' if p is none else 'nói đúng' if p else 'nói sai' }}</span></td>{% endfor %}</tr>

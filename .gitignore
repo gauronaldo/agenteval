@@ -6,4 +6,8 @@ __pycache__/
 .pytest_cache/
 build/
 runs/*
+# The results quoted in the README
 !runs/baseline/
+!runs/luna_v1/
+!runs/taken_slot_30x_v1/
+!runs/taken_slot_30x_v2/
