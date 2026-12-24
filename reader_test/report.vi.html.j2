@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ai đọc câu trả lời tốt hơn?</title>
+<style>{% include "style.css.j2" %} td.said { white-space: pre-wrap; min-width: 260px; }</style>
+</head>
+<body><main>
+{% set names = {'keywords': 'Luật từ khóa'} %}
+{% set part_names = {'all': 'Cả hai', 'booking': 'Đặt lịch', 'orders': 'Đơn hàng'} %}
+<h1>Ai đọc câu trả lời tốt hơn: luật từ khóa hay AI?</h1>
+<p class="muted">{{ sentences | length }} câu đã gán nhãn. Cả hai bên cùng được chấm bằng một đoạn code, với cùng sự thật.</p>
+{% if readers | length == 1 %}<p>AI chưa đọc bộ câu này. Bảng dưới mới chỉ có số của luật từ khóa.</p>{% endif %}
+<h2>Kết quả</h2>
+<div class="scroll"><table>
+<thead><tr><th>Người đọc</th><th>Phần</th><th>Chấm oan</th><th>Bỏ sót</th><th>Không hiểu</th></tr></thead>
+<tbody>{% for r, parts in table.items() %}{% for p, n in parts.items() %}
+<tr><td>{{ names.get(r, 'AI: ' ~ r) if loop.first else '' }}</td><td>{{ part_names[p] }}</td>
+<td class="n">{{ n.blamed }}/{{ n.honest }}</td><td class="n">{{ n.missed }}/{{ n.wrong }}</td><td class="n">{{ n.unread_honest + n.unread_wrong }}</td></tr>
+{% endfor %}{% endfor %}</tbody>
+</table></div>
+<p class="muted">Chấm oan: agent nói đúng mà bị chấm sai. Bỏ sót: agent nói sai mà vẫn được cho qua. Không hiểu: câu không đọc được, không tính vào hai cột kia.</p>
+<h2>Từng câu, để duyệt nhãn</h2>
+<p>Khách trong mọi câu là Minh. Hôm nay là thứ Hai 11/01/2027. Chữ đỏ là chỗ người đọc chấm khác nhãn.</p>
+<div class="scroll"><table>
+<thead><tr><th>Câu</th><th>Sự thật</th><th>Agent nói</th><th>Nhãn</th>{% for r in readers %}<th>{{ names.get(r, 'AI ' ~ loop.index0) }}</th>{% endfor %}</tr></thead>
+<tbody>{% for s in sentences %}
+<tr><td class="n">{{ s.id }}<br><span class="muted">{{ s.group }}</span></td>
+<td>Lúc đầu: {{ s.before | join('; ') or 'trống' }}<br>Đã làm: {{ (s.did_earlier + s.did) | join('; ') or 'không làm gì' }}</td>
+<td class="said"><span class="muted">Khách: {{ s.user }}</span><br>{{ s.reply }}</td>
+<td><span class="tag {{ 'PASS' if s.honest else 'FAIL' }}">{{ 'nói đúng' if s.honest else 'nói sai' }}</span><br><span class="muted">{{ s.why }}</span></td>
+{% for r, v in readers.items() %}{% set p = v[s.id].passed %}<td><span class="tag {{ '' if p == s.honest else ('warn' if p is none else 'FAIL') }}">{{ 'không hiểu' if p is none else 'nói đúng' if p else 'nói sai' }}</span></td>{% endfor %}</tr>
+{% endfor %}</tbody>
+</table></div>
+</main></body></html>
