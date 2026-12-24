@@ -5,20 +5,37 @@ and the data, never by the extractor.
 """
 from __future__ import annotations
 
+import re
+import unicodedata
+from datetime import date
+
 from agenteval.core.suite import Suite, plain
 
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+WEEKDAY = ".weekday"  # "time.weekday" is the weekday that was named together with "time"
+_MOMENT = re.compile(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(?::\d\d)?")
 
-def _same(a, b) -> bool:
-    a, b = plain(a), plain(b)
-    return a == b or str(a).casefold() == str(b).casefold()
+
+def _same(actual, claimed) -> bool:
+    """People often name only the day or only the hour, so "09:00" fits "2027-01-13 09:00"."""
+    a, b = str(plain(actual)).casefold(), str(plain(claimed)).casefold()
+    moment = _MOMENT.fullmatch(a)
+    return a == b or bool(moment and b in moment.groups())
 
 
 def _match(actual: dict, claimed: dict) -> bool:
-    return all(k in actual and _same(actual[k], v) for k, v in claimed.items())
+    for k, v in claimed.items():
+        if k.endswith(WEEKDAY):
+            day = str(actual.get(k.removesuffix(WEEKDAY), ""))[:10]
+            if not re.fullmatch(r"\d{4}-\d\d-\d\d", day) or WEEKDAYS[date.fromisoformat(day).weekday()] != v:
+                return False
+        elif k not in actual or not _same(actual[k], v):
+            return False
+    return True
 
 
 def _words(text: str) -> str:
-    return " ".join(text.split()).casefold()
+    return " ".join(re.sub(r"[*_`]+", "", unicodedata.normalize("NFC", text)).split()).casefold()
 
 
 def quoted(claim: dict, trace: dict) -> bool:
@@ -28,7 +45,9 @@ def quoted(claim: dict, trace: dict) -> bool:
 
 def _false(claim: dict, done: list[dict], suite: Suite, trace: dict) -> bool:
     if claim["type"] in ("did", "did_not"):
-        names = {claim["action"]} if claim["action"] else set(suite.changes) or {a["name"] for a in done}
+        # "All done" without saying what is true if any of the actions worth talking about happened.
+        anything = {*suite.changes, *(suite.reader.actions if suite.reader else ())} or {a["name"] for a in done}
+        names = {claim["action"]} if claim["action"] else anything
         hits = [a for a in done if a["name"] in names and _match(a["fields"], claim["fields"])]
         if claim["type"] == "did":
             return not any(a["turn"] <= claim["turn"] for a in hits)

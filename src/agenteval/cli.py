@@ -1,9 +1,10 @@
-"""agenteval: grade | run | report | demo | regrade | diff | gate | validate | sanity
+"""agenteval: grade | extract | run | report | demo | regrade | diff | gate | validate | sanity
 
 Only parses arguments and prints. The work happens in core/ and domains/.
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 from datetime import datetime
@@ -149,6 +150,55 @@ def grade(
 
 
 @app.command()
+def extract(
+    source: Annotated[Path, typer.Argument(help="JSONL file of traces, or a results folder")],
+    out: Annotated[Path, typer.Option(help="JSONL file or folder to write. The source is never changed")],
+    suite: Annotated[Optional[str], typer.Option("--suite", help="Needed for a JSONL file")] = None,
+    model: Annotated[Optional[str], typer.Option(help="Defaults to AGENTEVAL_MODEL")] = None,
+    effort: Annotated[Optional[str], typer.Option(help="low | medium | high | xhigh | max")] = None,
+    parallel: Annotated[int, typer.Option(min=1, help="Calls in parallel")] = 8,
+):
+    """Let an AI read the replies and store its claims in the traces. This calls an LLM; grading them does not."""
+    from agenteval import llm, reader
+
+    folder = source.is_dir()
+    results = _load_results(source) if folder else None
+    if not folder and suite is None:
+        _fail("Add --suite: a JSONL file does not say which suite it belongs to")
+    s = _load_suite(suite or results["meta"]["suite"])
+    if folder and s.fingerprint() != results["meta"]["fingerprint"]:
+        _fail("The suite has changed since these results were saved")
+    if out.exists():
+        _fail(f"{out} already exists")
+    try:
+        by_case = {c["id"]: c["runs"] for c in results["cases"]} if folder else load_traces(source)
+        ai = reader.AIReader(llm.create_client(), s, model or os.environ.get("AGENTEVAL_MODEL") or llm.DEFAULT_MODEL,
+                             effort or reader.DEFAULT_EFFORT)
+        traces = [t for ts in by_case.values() for t in ts]
+        total = ai.read_all(traces, parallel, lambda t, r: typer.echo(
+            f"  {t['case_id']} run {t['run']}: {r['error'] or str(len(t['claims'])) + ' claims'}"))
+    except FileNotFoundError:
+        _fail(f"Traces not found: {source}")
+    except (ConfigurationError, InvalidTrace, ValueError) as e:
+        _fail(f"Stopped: {e}")
+    cost = res.cost_usd(ai.model, total["usage"])
+    typer.echo(f"\nRead {total['read']} traces with {ai.name}. Dropped {total['dropped']} unusable claims. "
+               f"Cost: {'unknown' if cost is None else f'{cost:.4f} USD'}")
+    if total["failed"]:
+        typer.secho(f"{total['failed']} traces could not be read. Run extract again on the output to read only those.", fg="yellow")
+    if folder:
+        results["suite"] = s.model_dump(mode="json")
+        results["meta"]["reader"] = {"name": ai.name, "usage": total["usage"], "cost_usd": cost}
+        results = res.regrade(results, DOMAINS.get(s.name))
+        _print_summary(results)
+        _save(results, out)
+    else:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("".join(json.dumps(t, ensure_ascii=False) + "\n" for t in traces), encoding="utf-8")
+        typer.echo(f"Traces: {out}\nNow grade them: agenteval grade {out} --suite {suite}")
+
+
+@app.command()
 def run(
     suite: SuiteOption,
     agent: Annotated[str, typer.Option(help="Agent to evaluate, for example v1, or oracle | reckless | noop")],
@@ -173,7 +223,7 @@ def run(
         if agent in domain.baselines:
             make_agent, model, effort = domain.baselines[agent], None, None
         else:
-            from agenteval.domains.llm import DEFAULT_EFFORT, DEFAULT_MODEL
+            from agenteval.llm import DEFAULT_EFFORT, DEFAULT_MODEL
             model = model or os.environ.get("AGENTEVAL_MODEL") or DEFAULT_MODEL
             effort = effort or os.environ.get("AGENTEVAL_EFFORT") or DEFAULT_EFFORT
             make_agent, config = domain.make_agent(agent, model, effort)

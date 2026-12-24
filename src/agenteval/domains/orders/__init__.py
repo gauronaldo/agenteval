@@ -16,7 +16,7 @@ class Orders:
     matrix = Path(__file__).parent / "matrix.yaml"
 
     def make_agent(self, name: str, model: str, effort: str) -> tuple[AgentFactory, dict]:
-        from agenteval.domains import llm  # imported late: the SDK is slow to load
+        from agenteval import llm  # imported late: the SDK is slow to load
         from agenteval.domains.orders import agent
 
         client = llm.create_client()

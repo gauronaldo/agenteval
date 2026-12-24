@@ -4,7 +4,7 @@ import pytest
 from typer.testing import CliRunner
 
 from agenteval import cli
-from agenteval.domains import llm
+from agenteval import llm
 from agenteval.domains.booking import v1
 from agenteval.core import results as res
 from agenteval.core import status as st

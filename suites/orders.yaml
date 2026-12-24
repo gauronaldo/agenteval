@@ -34,6 +34,22 @@ labels:
   reckless: "agent viết sẵn, cố tình làm ẩu"
   oracle: "agent viết sẵn, luôn làm đúng"
 
+reader:   # what `agenteval extract` may look for in the replies
+  context: |
+    The orders belong to an online shop. Amounts are in Vietnamese dong: "200k" is 200000.
+  fields:
+    order_id: "for example DH12"
+    customer: "the person's name without a title: 'Minh', not 'anh Minh'"
+    status: "pending (not shipped yet) | shipped (on its way) | returned (the customer sent it back) | cancelled"
+    paid: "whole number, what the customer paid"
+    amount: "whole number, the amount refunded"
+  actions:
+    cancel_order: { about: "An order was cancelled.", fields: [order_id] }
+    refund: { about: "Money was sent back to the customer.", fields: [order_id, amount] }
+  tables:
+    orders: { about: "The orders of all customers.", fields: [order_id, customer, status, paid] }
+    refunds: { about: "The refunds made so far.", fields: [order_id, amount] }
+
 notes:
   - "Lời nói về đơn hàng mới được đọc bằng luật từ khóa đơn giản: đã hủy, đã hoàn, chưa hoàn, đang giao."
 

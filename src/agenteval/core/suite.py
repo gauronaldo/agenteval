@@ -44,6 +44,26 @@ class Case(Strict):
     scenario: dict[str, Any] = {}  # belongs to the domain; core never reads it
 
 
+class Topic(Strict):
+    about: str
+    fields: list[str] = []
+
+
+class Reader(Strict):
+    """What an AI may look for when it turns replies into claims. Only `agenteval extract` uses it."""
+    context: str = ""  # facts needed to understand the replies, such as today's date
+    fields: dict[str, str]  # each field and how to write its value
+    actions: dict[str, Topic] = {}
+    tables: dict[str, Topic] = {}
+
+    @model_validator(mode="after")
+    def _check(self):
+        for name, topic in (*self.actions.items(), *self.tables.items()):
+            if unknown := set(topic.fields) - set(self.fields):
+                raise ValueError(f"reader: '{name}' uses the undeclared field '{sorted(unknown)[0]}'")
+        return self
+
+
 class Suite(Strict):
     name: str
     state: dict[str, Table] = Field(min_length=1)
@@ -51,6 +71,7 @@ class Suite(Strict):
     changes: list[str] = []  # actions that change data, so the agent has to tell the user about them
     labels: dict[str, str] = {}  # words for tables, actions, fields and values in the HTML report
     notes: list[str] = []  # limits to mention on the demo page
+    reader: Reader | None = None
     scenario: dict[str, Any] = {}
     cases: list[Case] = Field(min_length=1)
 
@@ -59,6 +80,8 @@ class Suite(Strict):
         for what, ids in (("case", [c.id for c in self.cases]), ("rule", [r.id for r in self.rules])):
             if twice := sorted(i for i, n in Counter(ids).items() if n > 1):
                 raise ValueError(f"duplicate {what} ids: {', '.join(twice)}")
+        if self.reader and (unknown := set(self.reader.tables) - set(self.state)):
+            raise ValueError(f"reader: table '{sorted(unknown)[0]}' is not declared under 'state'")
         for c in self.cases:
             for name, rows in c.expected.final_state.items():
                 if name not in self.state:
@@ -72,9 +95,10 @@ class Suite(Strict):
         return next(c for c in self.cases if c.id == case_id)
 
     def fingerprint(self) -> str:
-        """Two batches are only comparable when this matches. Text that is only displayed does not count."""
+        """Two batches are only comparable when this matches. Text that is only displayed does not count, and neither
+        does `reader`: a trace records who read its replies."""
         shown = {"title", "description", "story"}
-        d = self.model_dump(mode="json", exclude={"labels": True, "notes": True,
+        d = self.model_dump(mode="json", exclude={"labels": True, "notes": True, "reader": True,
                                                   "rules": {"__all__": {"title"}}, "cases": {"__all__": shown}})
         return hashlib.sha256(json.dumps(d, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
 

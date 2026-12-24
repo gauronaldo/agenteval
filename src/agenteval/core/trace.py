@@ -68,6 +68,7 @@ class Trace(Strict):
     state_after: dict[str, Rows] = {}  # read from the real system, never taken from the agent's words
     state_external: dict[str, Rows] = {}  # rows other people added during the conversation
     claims: list[Claim] | None = None  # None: nobody extracted claims
+    read_by: str | None = None  # the AI that extracted `claims`; grading again keeps them
     reply: ReplyVerdict | None = None
     outdated: dict | None = None  # why the conversation has to be run again
     interrupted: dict | None = None  # why it may have stopped early through no fault of the agent

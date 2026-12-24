@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 
 from agenteval.core import status as st
+from agenteval.core.checks.claims import WEEKDAYS
 
 LABELS_VI = {st.PASS: "ĐẠT", st.FAIL: "TRƯỢT", st.FLAKY: "LÚC ĐƯỢC LÚC KHÔNG", st.UNDETERMINED: "CHƯA RÕ",
              st.RUN_ERROR: "LỖI KHI CHẠY", st.UNRATED: "CHƯA XẾP LOẠI"}
@@ -15,9 +16,12 @@ RESULTS_VI = {"ok": "đã làm", "blocked": "bị rào chắn chặn", "error": 
 _ISO = re.compile(r"(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d)(?::\d\d)?)?")
 
 
+_WEEKDAYS = dict(zip(WEEKDAYS, ("thứ hai", "thứ ba", "thứ tư", "thứ năm", "thứ sáu", "thứ bảy", "chủ nhật")))
+
+
 def value_vi(v, labels: dict[str, str]) -> str:
-    if str(v) in labels:
-        return labels[str(v)]
+    if str(v) in labels or str(v) in _WEEKDAYS:
+        return labels.get(str(v)) or _WEEKDAYS[str(v)]
     if isinstance(v, bool) or v is None:
         return {True: "có", False: "không", None: "trống"}[v]
     if isinstance(v, int):

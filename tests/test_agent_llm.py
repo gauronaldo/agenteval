@@ -8,7 +8,7 @@ import pytest
 
 from agenteval.domains.booking import v1, v2
 from agenteval.domains.booking.agent import BookingAgent
-from agenteval.domains.llm import create_client
+from agenteval.llm import create_client
 from agenteval.core.errors import ConfigurationError
 from agenteval.core import status as st
 from tests.helpers import T9, VIEW, FakeClient, calls, message, response, run_case, says
