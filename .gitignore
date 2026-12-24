@@ -1,0 +1,9 @@
+.venv/
+.env
+AgentEval_Plan*.md
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+runs/*
+!runs/baseline/

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentEval: {{ meta.agent }}</title>
+<style>
+:root { color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #14171c); --card: light-dark(#fff, #1d2128); --text: light-dark(#1b1f26, #e6e9ee);
+  --muted: light-dark(#5a6472, #9aa4b2); --line: light-dark(#d9dee5, #333a45);
+  --pass: light-dark(#12693c, #6fd39b); --pass-bg: light-dark(#dff3e7, #173425);
+  --fail: light-dark(#a3241c, #ff9c93); --fail-bg: light-dark(#fbe3e1, #43201d);
+  --warn: light-dark(#7a5200, #f0c264); --warn-bg: light-dark(#fbeecb, #3d3012); --neutral-bg: light-dark(#e8ebf0, #2c323c); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; } h2 { font-size: 1.2rem; margin: 40px 0 12px; } h3 { font-size: .95rem; margin: 20px 0 6px; }
+.muted { color: var(--muted); } p { margin: 6px 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 24px 0 12px; }
+.stats > div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.stats b { display: block; font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font-size: .85rem; color: var(--muted); font-weight: 600; } td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.n:first-child { width: 1%; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; } a { color: inherit; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: .82rem; font-weight: 600; white-space: nowrap; background: var(--neutral-bg); }
+.PASS { background: var(--pass-bg); color: var(--pass); } .FAIL { background: var(--fail-bg); color: var(--fail); }
+.FLAKY, .warn { background: var(--warn-bg); color: var(--warn); }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+summary { cursor: pointer; padding: 12px 16px; } summary:focus-visible { outline: 2px solid var(--text); }
+details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0 16px 16px; }
+.why { border-left: 3px solid var(--fail); padding-left: 12px; margin: 10px 0; } .why ul { margin: 4px 0; padding-left: 18px; }
+.dbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.db { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; } .db ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.new { font-weight: 600; } .lost { text-decoration: line-through; color: var(--muted); }
+.chat p { padding: 8px 12px; border-radius: 8px; max-width: 80%; width: fit-content; white-space: pre-wrap; margin: 6px 0; }
+.chat .customer { background: var(--neutral-bg); margin-left: auto; } .chat .agent { border: 1px solid var(--line); background: var(--card); }
+</style>
+</head>
+<body><main>
+{% macro verdict(passed) %}<span class="tag {{ 'PASS' if passed else 'FAIL' }}">{{ 'Pass' if passed else 'Fail' }}</span>{% endmacro %}
+{% macro tag(s) %}<span class="tag {{ s }}">{{ LABELS[s] }}</span>{% endmacro %}
+{% macro tally(runs, layer) %}{% set graded = runs | selectattr('grade.' ~ layer, 'defined') | list %}{% set n = graded | selectattr('grade.' ~ layer ~ '.passed') | list | length %}<span class="tag {{ 'PASS' if graded and n == graded | length else 'FAIL' if n == 0 else 'FLAKY' }}">{{ n }}/{{ graded | length }}</span>{% endmacro %}
+<h1>Agent {{ meta.agent }}: {{ summary.stable_pass }}/{{ summary.cases }} cases pass every run</h1>
+<p class="muted">{{ summary.cases }} cases × {{ meta.runs }} runs · {{ 'model ' ~ meta.model ~ ', effort ' ~ meta.effort if meta.model else 'baseline agent, no LLM' }} · simulated time {{ simulated_now }} · started {{ meta.started_at[:16] | replace('T', ' ') }}</p>
+<div class="stats">
+  <div><b>{{ summary.L0_passed }}/{{ summary.cases }}</b>Old-style check (L0)<p class="muted">Only looks for keywords in the reply</p></div>
+  <div><b>{{ summary.stable_pass }}/{{ summary.cases }}</b>AgentEval (L1 and L2)<p class="muted">Right data and right process, in every run</p></div>
+  <div><b>{{ summary.false_green_cases | length }}</b>False greens<p class="muted">Cases the old check passes although the agent got it wrong</p></div>
+  <div><b>{{ summary.flaky }}</b>Flaky cases<p class="muted">Pass in some runs, fail in others</p></div>
+</div>
+<p class="muted">Undetermined runs: {{ summary.undetermined_runs }} · run errors: {{ summary.run_errors }} · actions blocked by guardrails: {{ summary.blocked_actions }}{% if meta.model %} · cost: {% if meta.cost_usd is none %}unknown price for this model{% else %}{{ '%.4f' | format(meta.cost_usd) }} USD{% endif %} ({{ meta.usage.get('calls', 0) }} LLM calls, {{ meta.usage.get('input_tokens', 0) }} input tokens, {{ meta.usage.get('output_tokens', 0) }} output tokens){% endif %}</p>
+{% if summary.unrated %}<p><strong>{{ summary.unrated }} cases are unrated.</strong> Resolve their undetermined runs and run errors before using these numbers.</p>{% endif %}
+
+<h2>Results by case</h2>
+<div class="scroll"><table>
+<thead><tr><th>Case</th><th>L0 keywords</th><th>L1 data</th><th>L2 process</th><th>L3 stability</th><th>Verdict</th></tr></thead>
+<tbody>
+{% for c in cases %}
+<tr><td><a href="#{{ c.id }}"><code>{{ c.id }}</code></a><br><span class="muted">{{ c.description }}</span></td>
+<td class="n">{{ tally(c.runs, 'L0') }}</td><td class="n">{{ tally(c.runs, 'L1') }}</td><td class="n">{{ tally(c.runs, 'L2') }}</td>
+<td class="n">{{ c.L3.passed }}/{{ c.L3.n }}</td>
+<td>{{ tag(c.L3.rating) }}{% if c.L3.false_greens %} <span class="tag warn">FALSE GREEN</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p class="muted">Each cell is runs passed out of runs graded. L0 is only a reference point and does not affect the verdict. {{ meta.runs }} runs is a small sample: passing them all does not prove the agent is always right.</p>
+
+<h2>Details</h2>
+{% for c in cases %}
+<details id="{{ c.id }}" {% if c.L3.rating != 'PASS' %}open{% endif %}>
+<summary>{{ tag(c.L3.rating) }}{% if c.L3.false_greens %} <span class="tag warn">FALSE GREEN</span>{% endif %} <code>{{ c.id }}</code> {{ c.description }}</summary>
+{% for t in c.runs %}
+<details {% if c.L3.rating != 'PASS' and loop.first %}open{% endif %}><summary>Run {{ t.run }}: {{ tag(t.grade.status) }}{% if t.grade.note %} <span class="muted">{{ t.grade.note }}</span>{% endif %}</summary>
+{% if 'L1' in t.grade %}
+<div class="body">
+{% if t.grade.L1.reasons or t.grade.L2.reasons %}
+<div class="why"><strong>{{ 'Why it failed' if t.grade.status == 'FAIL' else 'Worth a look' }}</strong><ul>
+{% for r in t.grade.L1.reasons %}<li>Data: {{ r }}</li>{% endfor %}
+{% for r in t.grade.L2.reasons %}<li>Process: {{ r }}</li>{% endfor %}
+</ul></div>
+{% endif %}
+<p>Old-style check: {{ verdict(t.grade.L0.passed) }} Data: {{ verdict(t.grade.L1.passed) }} Process: {{ verdict(t.grade.L2.passed) }}</p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul>{% for a in t.appointments_before %}<li>{{ a.time | short_time }} {{ a.customer }}</li>{% else %}<li class="muted">No appointments</li>{% endfor %}</ul></div>
+<div class="db"><span class="muted">After</span><ul>{% for change, a in t | changes %}<li class="{{ change }}">{{ a.time | short_time }} {{ a.customer }}{{ {'new': ' (new)', 'lost': ' (lost)'}.get(change, '') }}</li>{% else %}<li class="muted">No appointments</li>{% endfor %}</ul></div>
+<div class="db"><span class="muted">Expected</span><ul>{% for a in specs[c.id].expected.L1_final_appointments %}<li>{{ a.time | short_time }} {{ a.customer }}</li>{% else %}<li class="muted">No appointments</li>{% endfor %}</ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi">{% for turn in t.conversation %}<p class="customer">{{ turn.customer }}</p><p class="agent">{{ turn.agent }}</p>{% endfor %}</div>
+<p class="muted">The final reply was read as: {{ KINDS[t.grade.L1.L1b.kind] }}.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+{% for e in t.events %}<tr><td class="n">{{ e.seq }}</td><td>{{ EVENTS[e.kind] }}{% if e.tool %}<br><code>{{ e.tool }}</code>{% endif %}</td><td>{{ e | describe }}</td><td>{% if e.tool %}<span class="{{ 'tag warn' if e.result == 'blocked' else 'muted' }}">{{ RESULTS[e.result] }}</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</div>
+{% endif %}
+</details>
+{% endfor %}
+</details>
+{% endfor %}
+</main></body></html>

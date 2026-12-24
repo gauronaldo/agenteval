@@ -1,0 +1,42 @@
+name: AgentEval
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  no-llm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - run: agenteval validate
+      - run: agenteval sanity
+
+  # Needs the OPENAI_API_KEY secret and runs/baseline/. If either is missing this job FAILS rather than
+  # quietly passing. To turn it off, set the repo variable AGENTEVAL_LLM=off; it then shows as "skipped".
+  v2-with-llm:
+    needs: no-llm
+    if: vars.AGENTEVAL_LLM != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e .
+      - name: Check that a baseline exists
+        run: test -f runs/baseline/results.json || { echo "::error::runs/baseline/results.json is missing"; exit 1; }
+      - run: agenteval run --agent v2 --runs 3 --out runs/ci
+      - run: agenteval gate runs/baseline runs/ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: agenteval-report, path: runs/ci, if-no-files-found: ignore }

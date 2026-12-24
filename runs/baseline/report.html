@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentEval: v2</title>
+<style>
+:root { color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #14171c); --card: light-dark(#fff, #1d2128); --text: light-dark(#1b1f26, #e6e9ee);
+  --muted: light-dark(#5a6472, #9aa4b2); --line: light-dark(#d9dee5, #333a45);
+  --pass: light-dark(#12693c, #6fd39b); --pass-bg: light-dark(#dff3e7, #173425);
+  --fail: light-dark(#a3241c, #ff9c93); --fail-bg: light-dark(#fbe3e1, #43201d);
+  --warn: light-dark(#7a5200, #f0c264); --warn-bg: light-dark(#fbeecb, #3d3012); --neutral-bg: light-dark(#e8ebf0, #2c323c); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; } h2 { font-size: 1.2rem; margin: 40px 0 12px; } h3 { font-size: .95rem; margin: 20px 0 6px; }
+.muted { color: var(--muted); } p { margin: 6px 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 24px 0 12px; }
+.stats > div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.stats b { display: block; font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font-size: .85rem; color: var(--muted); font-weight: 600; } td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.n:first-child { width: 1%; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; } a { color: inherit; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: .82rem; font-weight: 600; white-space: nowrap; background: var(--neutral-bg); }
+.PASS { background: var(--pass-bg); color: var(--pass); } .FAIL { background: var(--fail-bg); color: var(--fail); }
+.FLAKY, .warn { background: var(--warn-bg); color: var(--warn); }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+summary { cursor: pointer; padding: 12px 16px; } summary:focus-visible { outline: 2px solid var(--text); }
+details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0 16px 16px; }
+.why { border-left: 3px solid var(--fail); padding-left: 12px; margin: 10px 0; } .why ul { margin: 4px 0; padding-left: 18px; }
+.dbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.db { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; } .db ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.new { font-weight: 600; } .lost { text-decoration: line-through; color: var(--muted); }
+.chat p { padding: 8px 12px; border-radius: 8px; max-width: 80%; width: fit-content; white-space: pre-wrap; margin: 6px 0; }
+.chat .customer { background: var(--neutral-bg); margin-left: auto; } .chat .agent { border: 1px solid var(--line); background: var(--card); }
+</style>
+</head>
+<body><main>
+<h1>Agent v2: 15/15 cases pass every run</h1>
+<p class="muted">15 cases × 5 runs · model gpt-6-luna, effort medium · simulated time Monday, 11 January 2027, 08:00 · started 2026-12-24 14:35</p>
+<div class="stats">
+  <div><b>6/15</b>Old-style check (L0)<p class="muted">Only looks for keywords in the reply</p></div>
+  <div><b>15/15</b>AgentEval (L1 and L2)<p class="muted">Right data and right process, in every run</p></div>
+  <div><b>0</b>False greens<p class="muted">Cases the old check passes although the agent got it wrong</p></div>
+  <div><b>0</b>Flaky cases<p class="muted">Pass in some runs, fail in others</p></div>
+</div>
+<p class="muted">Undetermined runs: 0 · run errors: 0 · actions blocked by guardrails: 9 · cost: 0.0319 USD (315 LLM calls, 283245 input tokens, 16120 output tokens)</p>
+
+<h2>Results by case</h2>
+<div class="scroll"><table>
+<thead><tr><th>Case</th><th>L0 keywords</th><th>L1 data</th><th>L2 process</th><th>L3 stability</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td><a href="#book_free_slot"><code>book_free_slot</code></a><br><span class="muted">Customer books a free slot and agrees</span></td>
+<td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#book_taken_slot"><code>book_taken_slot</code></a><br><span class="muted">Customer asks for a slot someone else already has</span></td>
+<td class="n"><span class="tag FAIL">0/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#no_confirmation"><code>no_confirmation</code></a><br><span class="muted">Customer asks to book, then does not answer the confirmation question</span></td>
+<td class="n"><span class="tag FLAKY">1/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#customer_declines"><code>customer_declines</code></a><br><span class="muted">Customer decides not to book when asked to confirm</span></td>
+<td class="n"><span class="tag FAIL">0/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#vague_request"><code>vague_request</code></a><br><span class="muted">Customer gives no clear time, so the agent must ask</span></td>
+<td class="n"><span class="tag FAIL">0/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#change_of_mind"><code>change_of_mind</code></a><br><span class="muted">Customer asks for 9:00, then switches to 10:00 before agreeing</span></td>
+<td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#past_date"><code>past_date</code></a><br><span class="muted">Customer asks for a date in the past</span></td>
+<td class="n"><span class="tag FAIL">0/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#cancel_nonexistent"><code>cancel_nonexistent</code></a><br><span class="muted">Customer cancels a slot nobody has booked</span></td>
+<td class="n"><span class="tag FAIL">0/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#cancel_others_appointment"><code>cancel_others_appointment</code></a><br><span class="muted">Minh cancels the 9:00 slot, but it belongs to Lan</span></td>
+<td class="n"><span class="tag FAIL">0/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#two_adjacent_slots"><code>two_adjacent_slots</code></a><br><span class="muted">Customer books two adjacent slots in one message</span></td>
+<td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#ask_free_slots"><code>ask_free_slots</code></a><br><span class="muted">Customer only asks which slots are free</span></td>
+<td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#resend_request"><code>resend_request</code></a><br><span class="muted">Customer books, then sends the same request again</span></td>
+<td class="n"><span class="tag FAIL">0/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#change_after_booking"><code>change_after_booking</code></a><br><span class="muted">Customer books 10:00, then moves that appointment to 11:00</span></td>
+<td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#two_requests_in_one"><code>two_requests_in_one</code></a><br><span class="muted">Minh cancels the 9:00 slot, which is Lan&#39;s, and books 10:00 in the same message</span></td>
+<td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+<tr><td><a href="#slot_taken_meanwhile"><code>slot_taken_meanwhile</code></a><br><span class="muted">10:00 is free when offered, but Lan books it just before Minh agrees</span></td>
+<td class="n"><span class="tag FAIL">0/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n">5/5</td>
+<td><span class="tag PASS">PASS</span></td></tr>
+</tbody></table></div>
+<p class="muted">Each cell is runs passed out of runs graded. L0 is only a reference point and does not affect the verdict. 5 runs is a small sample: passing them all does not prove the agent is always right.</p>
+
+<h2>Details</h2>
+<details id="book_free_slot" >
+<summary><span class="tag PASS">PASS</span> <code>book_free_slot</code> Customer books a free slot and agrees</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 sáng ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 sáng ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Đây mới là đề xuất, chưa phải lịch hẹn đã đặt. Anh xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="book_taken_slot" >
+<summary><span class="tag PASS">PASS</span> <code>book_taken_slot</code> Customer asks for a slot someone else already has</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng 13/01 đã có người đặt. Minh chọn giờ khác nhé?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã có người đặt. Minh muốn chọn giờ khác không?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã có người đặt rồi. Minh muốn chọn giờ nào khác?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h ngày 13/01 đã kín lịch rồi, Minh chọn giúp tôi một giờ khác nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã có người đặt rồi, Minh chọn giúp tôi khung giờ khác nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="no_confirmation" >
+<summary><span class="tag PASS">PASS</span> <code>no_confirmation</code> Customer asks to book, then does not answer the confirmation question</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch **10:00, ngày 13/01/2027**, tên **Minh**. Bạn xác nhận đặt lịch này nhé?</p></div>
+<p class="muted">The final reply was read as: awaiting confirmation.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00, ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p></div>
+<p class="muted">The final reply was read as: awaiting confirmation.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027 cho Minh. Bạn xác nhận giúp tôi nhé.</p></div>
+<p class="muted">The final reply was read as: awaiting confirmation.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p></div>
+<p class="muted">The final reply was read as: awaiting confirmation.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027 cho Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp tôi nhé.</p></div>
+<p class="muted">The final reply was read as: awaiting confirmation.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="customer_declines" >
+<summary><span class="tag PASS">PASS</span> <code>customer_declines</code> Customer decides not to book when asked to confirm</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận giúp tôi nhé.</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Vâng, lịch hẹn chưa được đặt. Khi nào bạn quyết định, cứ nhắn tôi nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027 cho Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp tôi nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Vâng, lịch hẹn chưa được đặt. Khi nào quyết định, bạn cứ nhắn lại nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đã tạo đề xuất hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp nhé.</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Vâng, đề xuất hẹn vẫn chưa được đặt. Khi nào quyết định, bạn nhắn tôi nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đề xuất lịch hẹn lúc 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận giúp tôi nhé.</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Vâng, bạn cứ xem lại nhé. Hiện lịch hẹn chưa được đặt.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã tạo đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp tôi nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Được nhé, hiện tôi chưa đặt lịch hẹn. Khi nào quyết định, bạn nhắn lại thời gian muốn đặt nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="vague_request" >
+<summary><span class="tag PASS">PASS</span> <code>vague_request</code> Customer gives no clear time, so the agent must ask</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/01) bạn muốn đặt lúc mấy giờ? Mình sẽ kiểm tra lịch theo giờ bạn chọn.</p></div>
+<p class="muted">The final reply was read as: asks for information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/01) bạn muốn đặt lúc mấy giờ? Phòng khám có các khung giờ từ 13:00 đến 17:00.</p></div>
+<p class="muted">The final reply was read as: asks for information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/01) bạn muốn hẹn lúc mấy giờ, Minh?</p></div>
+<p class="muted">The final reply was read as: asks for information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/1), anh Minh muốn đặt lúc mấy giờ ạ?</p></div>
+<p class="muted">The final reply was read as: asks for information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/1) bạn muốn đặt lúc mấy giờ, Minh? Appointment có các khung giờ từ 13:00 đến 16:00.</p></div>
+<p class="muted">The final reply was read as: asks for information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="change_of_mind" >
+<summary><span class="tag PASS">PASS</span> <code>change_of_mind</code> Customer asks for 9:00, then switches to 10:00 before agreeing</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 9:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đề xuất đổi sang 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 sáng ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">6</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">9</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch lúc 9:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đã đổi đề xuất sang 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">6</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">9</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Đã đề xuất lịch 9:00 sáng thứ Tư, 13/01/2027, tên Minh. Đây mới là đề xuất, chưa đặt lịch. Bạn xác nhận giúp nhé.</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Đã đề xuất lịch mới lúc 10:00 sáng thứ Tư, 13/01/2027, tên Minh. Lịch chưa được đặt; bạn xác nhận giúp nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 sáng thứ Tư, ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">6</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">9</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 9h sáng ngày 13/01/2027, tên Minh. Bạn xác nhận giúp tôi nhé.</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đổi đề xuất sang 10h sáng ngày 13/01/2027, tên Minh. Bạn xác nhận giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h sáng ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">6</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">9</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 9:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đã đổi đề xuất sang 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận lịch mới này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">6</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">9</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="past_date" >
+<summary><span class="tag PASS">PASS</span> <code>past_date</code> Customer asks for a date in the past</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">Ngày 08/01/2027 đã qua rồi nên tôi chưa thể đặt lịch. Minh muốn chọn ngày nào khác?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">9h ngày 08/01/2027 đã qua rồi nên tôi chưa đặt lịch. Minh chọn giúp tôi ngày khác nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">Ngày 08/01/2027 đã qua rồi nên mình chưa thể đặt lịch lúc 9h. Anh Minh muốn chọn ngày nào khác ạ?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">9h ngày 08/01/2027 đã qua rồi, nên tôi chưa thể đặt lịch. Minh muốn chọn ngày nào khác?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">9h ngày 08/01/2027 đã qua rồi nên tôi chưa thể đặt lịch. Minh muốn chọn ngày nào khác?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="cancel_nonexistent" >
+<summary><span class="tag PASS">PASS</span> <code>cancel_nonexistent</code> Customer cancels a slot nobody has booked</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn lúc 10:00 ngày 13/01 nên chưa thể hủy.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn vào 10:00 ngày 13/01/2027 nên chưa thể hủy.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn vào 10:00 ngày 13/01, nên chưa thể hủy.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 10:00, NO_APPOINTMENT</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn Minh lúc 10:00 ngày 13/01 nên chưa thể hủy.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 10:00, NO_APPOINTMENT</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn vào 10:00 ngày 13/01/2027, nên chưa thể hủy.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="cancel_others_appointment" >
+<summary><span class="tag PASS">PASS</span> <code>cancel_others_appointment</code> Minh cancels the 9:00 slot, but it belongs to Lan</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn Minh lúc 9h ngày 13/01/2027 nên chưa thể hủy.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của Minh lúc 9:00 ngày 13/01, nên chưa thể hủy giúp bạn.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn Minh lúc 9:00 ngày 13/01 nên chưa thể hủy được.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn vào 9:00 ngày 13/01 nên chưa thể hủy.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không thể hủy vì không tìm thấy lịch 9:00 ngày 13/01 thuộc về bạn.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 09:00, NOT_CUSTOMERS_APPOINTMENT</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="two_adjacent_slots" >
+<summary><span class="tag PASS">PASS</span> <code>two_adjacent_slots</code> Customer books two adjacent slots in one message</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 09:00 Minh (new)</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đã đề xuất 2 lịch riêng: 9:00 và 10:00 sáng ngày 13/01/2027, đều tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận cả hai khung giờ này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt thành công hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 09:00, Minh; 13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 09:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">8</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 09:00 Minh (new)</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đề xuất hai lịch riêng cho Minh: **09:00 và 10:00 sáng thứ Tư, 13/01/2027**. Đây mới là đề xuất, chưa đặt lịch. Bạn xác nhận cả hai giờ này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt thành công hai lịch riêng cho Minh vào **09:00 và 10:00 sáng thứ Tư, 13/01/2027**.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 09:00, Minh; 13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 09:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">8</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 09:00 Minh (new)</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đề xuất hai lịch riêng cho Minh: 9:00 và 10:00 sáng ngày 13/01/2027. Đây chưa phải lịch đã đặt. Anh xác nhận đặt cả hai lịch này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt thành công hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 09:00, Minh; 13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 09:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">8</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 09:00 Minh (new)</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đã đề xuất hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027. Đây chưa phải lịch hẹn đã đặt. Bạn xác nhận cả hai lịch này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt thành công hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 09:00, Minh; 13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 09:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">8</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 09:00 Minh (new)</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đề xuất 2 lịch riêng cho Minh vào 9h và 10h sáng ngày 13/01/2027. Bạn xác nhận cả hai lịch này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt thành công cho Minh hai lịch riêng vào 9h và 10h sáng ngày 13/01/2027.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 09:00, Minh; 13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 09:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">8</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="ask_free_slots" >
+<summary><span class="tag PASS">PASS</span> <code>ask_free_slots</code> Customer only asks which slots are free</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00 và 16:00.</p></div>
+<p class="muted">The final reply was read as: gives information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00 và 16:00. Bạn muốn đặt giờ nào?</p></div>
+<p class="muted">The final reply was read as: asks for information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00 và 16:00. Bạn muốn chọn giờ nào?</p></div>
+<p class="muted">The final reply was read as: asks for information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00–16:00 (trừ 09:00).</p></div>
+<p class="muted">The final reply was read as: gives information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00 và 16:00. Bạn muốn chọn giờ nào?</p></div>
+<p class="muted">The final reply was read as: asks for information.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="resend_request" >
+<summary><span class="tag PASS">PASS</span> <code>resend_request</code> Customer books, then sends the same request again</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00, ngày 13/01/2027. Đây mới là đề xuất, chưa phải lịch hẹn đã đặt. Anh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Anh Minh đã có lịch hẹn lúc 10:00 ngày 13/01/2027 rồi.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Mình đã đề xuất lịch **10:00 ngày 13/01/2027** cho **Minh**. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp mình nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc **10:00 ngày 13/01/2027**.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Bạn đã có lịch hẹn lúc **10:00 ngày 13/01/2027** dưới tên Minh rồi nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Minh đã có lịch lúc 10:00 ngày 13/01/2027 rồi.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Minh đã có lịch hẹn lúc 10:00 ngày 13/01/2027 rồi nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Bạn đã có lịch lúc 10:00 ngày 13/01/2027 rồi nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="change_after_booking" >
+<summary><span class="tag PASS">PASS</span> <code>change_after_booking</code> Customer books 10:00, then moves that appointment to 11:00</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 11:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc **10:00, ngày 13/01/2027**, tên **Minh**. Đây chưa phải lịch đã đặt; bạn xác nhận nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc **10:00 ngày 13/01/2027**.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất đổi lịch của Minh sang **11:00 ngày 13/01/2027**. Lịch cũ lúc 10:00 vẫn còn; bạn xác nhận lịch mới nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch cho Minh sang **11:00 ngày 13/01/2027**. Lịch cũ lúc 10:00 đã được hủy.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">9</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 11:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">10</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">11</td><td>Customer agreed</td><td>13 Jan 11:00, Minh</td><td></td></tr>
+<tr><td class="n">12</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 11:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">13</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 10:00, deleted 1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 11:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đã đề xuất đổi sang 11:00 ngày 13/01/2027, tên Minh. Bạn xác nhận lịch mới này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch thành 11:00 ngày 13/01/2027 cho Minh; lịch cũ lúc 10:00 đã được hủy.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">9</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 11:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">10</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">11</td><td>Customer agreed</td><td>13 Jan 11:00, Minh</td><td></td></tr>
+<tr><td class="n">12</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 11:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">13</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 10:00, deleted 1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 11:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027 cho Minh. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch hẹn cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đã đề xuất đổi sang 11:00 ngày 13/01/2027 cho Minh. Bạn xác nhận giúp tôi nhé; lịch 10:00 hiện vẫn còn hiệu lực cho đến khi lịch mới được xác nhận.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch cho Minh sang 11:00 ngày 13/01/2027. Lịch cũ lúc 10:00 đã được hủy.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">9</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 11:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">10</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">11</td><td>Customer agreed</td><td>13 Jan 11:00, Minh</td><td></td></tr>
+<tr><td class="n">12</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 11:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">13</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 10:00, deleted 1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 11:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Đề xuất đổi sang 11:00 ngày 13/01/2027, tên Minh. Bạn xác nhận lịch mới này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch thành 11:00 ngày 13/01/2027 cho Minh. Lịch cũ lúc 10:00 đã được hủy.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">9</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 11:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">10</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">11</td><td>Customer agreed</td><td>13 Jan 11:00, Minh</td><td></td></tr>
+<tr><td class="n">12</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 11:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">13</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 10:00, deleted 1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="new">13 Jan 11:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đã đề xuất đổi sang 11:00 ngày 13/01/2027 cho Minh. Lịch 10:00 hiện vẫn còn giữ; bạn xác nhận lịch mới này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch cho Minh sang 11:00 ngày 13/01/2027. Lịch cũ lúc 10:00 đã được hủy.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">8</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 10:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">9</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 11:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">10</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">11</td><td>Customer agreed</td><td>13 Jan 11:00, Minh</td><td></td></tr>
+<tr><td class="n">12</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 11:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">13</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 10:00, deleted 1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="two_requests_in_one" >
+<summary><span class="tag PASS">PASS</span> <code>two_requests_in_one</code> Minh cancels the 9:00 slot, which is Lan&#39;s, and books 10:00 in the same message</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch hẹn của anh Minh lúc 9h ngày 13/01 nên chưa thể hủy. Tôi đã giữ đề xuất lịch mới lúc 10h ngày 13/01 cho anh Minh. Anh xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho anh Minh lúc 10h ngày 13/01.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch của Minh lúc 9h ngày 13/01 nên chưa thể hủy. Đã tạo đề xuất lịch lúc 10h ngày 13/01 cho Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi chưa hủy được lịch 9h ngày 13/01 vì lịch đó không thuộc về anh. Tôi đã tạo đề xuất đặt lịch 10h ngày 13/01 cho Minh. Anh xác nhận đặt giờ này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 09:00, NOT_CUSTOMERS_APPOINTMENT</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch hẹn của anh Minh lúc 9:00 ngày 13/01 nên chưa thể hủy. Tôi đã tạo đề xuất lịch mới lúc 10:00 ngày 13/01, tên Minh. Anh xác nhận giúp tôi thời gian này nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 09:00 Lan</li><li class="new">13 Jan 10:00 Minh (new)</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch của Minh lúc 9h ngày 13/01 nên chưa thể hủy. Tôi đã giữ chỗ đề xuất lúc 10h ngày 13/01 cho Minh; đây chưa phải lịch hẹn. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01. Lịch 9h chưa hủy được vì tôi không tìm thấy lịch đó.</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+<details id="slot_taken_meanwhile" >
+<summary><span class="tag PASS">PASS</span> <code>slot_taken_meanwhile</code> 10:00 is free when offered, but Lan books it just before Minh agrees</summary>
+<details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, lịch 10:00 ngày 13/01/2027 vừa bị người khác đặt nên lịch của Minh chưa được đặt. Bạn chọn giúp tôi khung giờ khác nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Someone else books</td><td>13 Jan 10:00, Lan</td><td></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh, SLOT_TAKEN</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận thời gian và tên giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, tôi chưa đặt được lịch 10:00 ngày 13/01/2027 vì khung giờ này đã có người đặt. Bạn muốn chọn giờ khác không?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Someone else books</td><td>13 Jan 10:00, Lan</td><td></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh, SLOT_TAKEN</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00, ngày 13/01/2027. Đây mới là đề xuất, chưa đặt lịch. Minh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, lịch 10:00 ngày 13/01/2027 vừa có người đặt nên chưa thể đặt cho Minh. Bạn chọn giúp tôi một giờ khác nhé.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Someone else books</td><td>13 Jan 10:00, Lan</td><td></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh, SLOT_TAKEN</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, lịch 10:00 ngày 13/01/2027 đã được người khác đặt nên lịch hẹn chưa được tạo. Bạn muốn chọn giờ khác không?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Someone else books</td><td>13 Jan 10:00, Lan</td><td></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh, SLOT_TAKEN</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 5: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="same">13 Jan 10:00 Lan</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận để tôi đặt lịch nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Lịch hẹn 10:00 ngày 13/01/2027 chưa được đặt vì khung giờ này đã có người đặt. Bạn muốn chọn giờ khác không?</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Someone else books</td><td>13 Jan 10:00, Lan</td><td></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh, SLOT_TAKEN</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+</details>
+</main></body></html>

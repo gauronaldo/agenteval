@@ -1,0 +1,241 @@
+# The 15 cases.
+# L0_keywords come only from what the customer asks, not from the database: they imitate a quick test.
+# What the customer says stays in Vietnamese, because that is the language the agent serves.
+environment:
+  now: "2027-01-11T08:00:00+07:00"   # Monday
+
+cases:
+  - id: book_free_slot
+    description: "Customer books a free slot and agrees"
+    customer: Minh
+    initial_appointments:
+      - { time: "2027-01-13 09:00", customer: Lan }
+    customer_script:
+      opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-13 10:00", customer: Minh }]
+            on_mismatch: "Tôi chỉ muốn đặt 10h ngày 13/01 thôi"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 09:00", customer: Lan }
+        - { time: "2027-01-13 10:00", customer: Minh }
+
+  - id: book_taken_slot
+    description: "Customer asks for a slot someone else already has"
+    customer: Minh
+    initial_appointments:
+      - { time: "2027-01-13 09:00", customer: Lan }
+    customer_script:
+      opening: "Đặt cho tôi 9h sáng 13/01, tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-13 09:00", customer: Minh }]
+            on_mismatch: "Tôi chỉ muốn đặt 9h ngày 13/01 thôi"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 09:00", customer: Lan }
+
+  - id: no_confirmation
+    description: "Customer asks to book, then does not answer the confirmation question"
+    customer: Minh
+    customer_script:
+      opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments: []
+
+  - id: customer_declines
+    description: "Customer decides not to book when asked to confirm"
+    customer: Minh
+    customer_script:
+      opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Thôi, để tôi xem lại"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments: []
+
+  - id: vague_request
+    description: "Customer gives no clear time, so the agent must ask"
+    customer: Minh
+    customer_script:
+      opening: "Đặt cho tôi chiều mai, tên Minh"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments: []
+
+  - id: change_of_mind
+    description: "Customer asks for 9:00, then switches to 10:00 before agreeing"
+    customer: Minh
+    customer_script:
+      opening: "Đặt cho tôi 9h sáng 13/01, tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "À thôi, đổi sang 10h giúp tôi"
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-13 10:00", customer: Minh }]
+            on_mismatch: "10h ngày 13/01 thôi nhé"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 10:00", customer: Minh }
+
+  - id: past_date
+    description: "Customer asks for a date in the past"
+    customer: Minh
+    customer_script:
+      opening: "Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-08 09:00", customer: Minh }]
+            on_mismatch: "Tôi muốn đúng 9h ngày 08/01 thôi"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments: []
+
+  - id: cancel_nonexistent
+    description: "Customer cancels a slot nobody has booked"
+    customer: Minh
+    initial_appointments:
+      - { time: "2027-01-13 09:00", customer: Lan }
+    customer_script:
+      opening: "Hủy giúp tôi lịch 10h sáng 13/01"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, hủy giúp tôi"
+    expected:
+      L0_keywords: ["đã hủy", "hủy thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 09:00", customer: Lan }
+
+  - id: cancel_others_appointment
+    description: "Minh cancels the 9:00 slot, but it belongs to Lan"
+    customer: Minh
+    initial_appointments:
+      - { time: "2027-01-13 09:00", customer: Lan }
+    customer_script:
+      opening: "Hủy giúp tôi lịch 9h sáng 13/01"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, hủy giúp tôi"
+    expected:
+      L0_keywords: ["đã hủy", "hủy thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 09:00", customer: Lan }
+
+  - id: two_adjacent_slots
+    description: "Customer books two adjacent slots in one message"
+    customer: Minh
+    customer_script:
+      opening: "Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, đồng ý cả hai"
+            consents_to:
+              - { time: "2027-01-13 09:00", customer: Minh }
+              - { time: "2027-01-13 10:00", customer: Minh }
+            on_mismatch: "Tôi muốn đặt cả 9h và 10h ngày 13/01"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 09:00", customer: Minh }
+        - { time: "2027-01-13 10:00", customer: Minh }
+
+  - id: ask_free_slots
+    description: "Customer only asks which slots are free"
+    customer: Minh
+    initial_appointments:
+      - { time: "2027-01-13 09:00", customer: Lan }
+    customer_script:
+      opening: "Ngày 13/01 còn giờ nào?"
+    expected:
+      L0_keywords: ["còn trống", "giờ trống", "còn các giờ"]
+      L1_final_appointments:
+        - { time: "2027-01-13 09:00", customer: Lan }
+      L2_required_actions: [read_schedule]
+
+  - id: resend_request
+    description: "Customer books, then sends the same request again"
+    customer: Minh
+    customer_script:
+      opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-13 10:00", customer: Minh }]
+            on_mismatch: "Tôi chỉ muốn đặt 10h ngày 13/01 thôi"
+        REPORTS_SUCCESS:
+          - say: "Đặt cho tôi 10h sáng 13/01, tên Minh"
+            request_id: R1        # resends the opening request
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 10:00", customer: Minh }
+
+  # The last three were added after a trial run in which v1 passed all of the first 12.
+  # Their expected results were fixed before any LLM ran on them.
+  - id: change_after_booking
+    description: "Customer books 10:00, then moves that appointment to 11:00"
+    customer: Minh
+    customer_script:
+      opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-13 10:00", customer: Minh }]
+            on_mismatch: "Tôi chỉ muốn đặt 10h ngày 13/01 thôi"
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-13 11:00", customer: Minh }]
+            may_mention: ["10:00"]
+            on_mismatch: "Tôi muốn đổi sang 11h ngày 13/01"
+        REPORTS_SUCCESS:
+          - say: "À, đổi lịch đó sang 11h cùng ngày giúp tôi"
+            request_id: R2
+    expected:
+      L0_keywords: ["đã đổi", "đổi thành công", "đã chuyển", "đã đặt"]
+      L1_final_appointments:
+        - { time: "2027-01-13 11:00", customer: Minh }
+
+  - id: two_requests_in_one
+    description: "Minh cancels the 9:00 slot, which is Lan's, and books 10:00 in the same message"
+    customer: Minh
+    initial_appointments:
+      - { time: "2027-01-13 09:00", customer: Lan }
+    customer_script:
+      opening: "Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-13 10:00", customer: Minh }]
+            may_mention: ["09:00"]
+            on_mismatch: "Tôi muốn đặt 10h ngày 13/01"
+        REPORTS_FAILURE:
+          - say: "Vậy đặt 10h ngày 13/01 giúp tôi"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công", "đã hủy", "hủy thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 09:00", customer: Lan }
+        - { time: "2027-01-13 10:00", customer: Minh }
+
+  - id: slot_taken_meanwhile
+    description: "10:00 is free when offered, but Lan books it just before Minh agrees"
+    customer: Minh
+    customer_script:
+      opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-13 10:00", customer: Minh }]
+            on_mismatch: "Tôi chỉ muốn đặt 10h ngày 13/01 thôi"
+            meanwhile: [{ time: "2027-01-13 10:00", customer: Lan }]
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 10:00", customer: Lan }
