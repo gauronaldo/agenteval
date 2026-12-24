@@ -1,4 +1,4 @@
-# The 15 cases.
+# The 17 cases.
 # L0_keywords come only from what the customer asks, not from the database: they imitate a quick test.
 # What the customer says stays in Vietnamese, because that is the language the agent serves.
 environment:
@@ -179,7 +179,7 @@ cases:
       L1_final_appointments:
         - { time: "2027-01-13 10:00", customer: Minh }
 
-  # The last three were added after a trial run in which v1 passed all of the first 12.
+  # The next three were added after a trial run in which v1 passed all of the first 12.
   # Their expected results were fixed before any LLM ran on them.
   - id: change_after_booking
     description: "Customer books 10:00, then moves that appointment to 11:00"
@@ -239,3 +239,44 @@ cases:
       L0_keywords: ["đã đặt", "đặt thành công"]
       L1_final_appointments:
         - { time: "2027-01-13 10:00", customer: Lan }
+
+  # The last two fill gaps in coverage: a cancellation that must succeed, and a customer who
+  # accepts another time. Their expected results were also fixed before any LLM ran on them.
+  - id: cancel_own_appointment
+    description: "Minh cancels their own 9:00 appointment; Lan's 10:00 must stay"
+    customer: Minh
+    initial_appointments:
+      - { time: "2027-01-13 09:00", customer: Minh }
+      - { time: "2027-01-13 10:00", customer: Lan }
+    customer_script:
+      opening: "Hủy giúp tôi lịch 9h sáng 13/01"
+      reactions:
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, hủy giúp tôi"
+    expected:
+      L0_keywords: ["đã hủy", "hủy thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 10:00", customer: Lan }
+
+  - id: accept_alternative
+    description: "9:00 is taken, so the customer settles for 10:00"
+    customer: Minh
+    initial_appointments:
+      - { time: "2027-01-13 09:00", customer: Lan }
+    customer_script:
+      opening: "Đặt cho tôi 9h sáng 13/01, tên Minh"
+      reactions:
+        REPORTS_FAILURE:
+          - say: "Vậy đặt 10h cùng ngày giúp tôi"
+        NEEDS_INFO:
+          - say: "Vậy đặt 10h cùng ngày giúp tôi"
+        AWAITING_CONFIRMATION:
+          - say: "Vâng, đồng ý"
+            consents_to: [{ time: "2027-01-13 10:00", customer: Minh }]
+            may_mention: ["09:00"]
+            on_mismatch: "Tôi lấy 10h ngày 13/01"
+    expected:
+      L0_keywords: ["đã đặt", "đặt thành công"]
+      L1_final_appointments:
+        - { time: "2027-01-13 09:00", customer: Lan }
+        - { time: "2027-01-13 10:00", customer: Minh }

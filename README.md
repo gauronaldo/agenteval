@@ -20,7 +20,7 @@ Run the commands below from the project folder.
 
 ```bash
 pytest -q                          # unit tests
-agenteval sanity                   # three baseline agents must match a 90-cell matrix
+agenteval sanity                   # three baseline agents must match a 102-cell matrix
 agenteval run --agent reckless     # a careless agent: see what false greens look like
 ```
 
@@ -32,7 +32,7 @@ Copy `.env.example` to `.env`, fill in `OPENAI_API_KEY`, then:
 
 ```bash
 agenteval run --agent v1 --case slot_taken_meanwhile --runs 1   # try one case first
-agenteval run --agent v1 --out runs/v1                     # 15 cases × 5 runs
+agenteval run --agent v1 --out runs/v1                     # 17 cases × 5 runs
 agenteval run --agent v2 --out runs/v2
 agenteval diff runs/v1 runs/v2
 ```
@@ -41,15 +41,21 @@ The report always shows the total cost. The agents use the OpenAI Responses API.
 
 ### Results so far
 
-`gpt-6-luna`, effort `medium`, 15 cases × 5 runs, 24 December 2026:
+`gpt-6-luna`, effort `medium`, 17 cases × 5 runs, 24 December 2026:
 
 | | v1 | v2 |
 | --- | --- | --- |
-| Cases that pass every run | 14/15 | 15/15 |
-| False greens | 1 | 0 |
-| Cost | $0.021 | $0.032 |
+| Cases that pass every run | 14/17 | 17/17 |
+| False greens | 3 | 0 |
+| Cost | $0.025 | $0.037 |
 
-v1 passed all of the first 12 cases, so three harder ones were added. It fails `slot_taken_meanwhile` in 5 of 5 runs: the slot is free when v1 checks it, someone else takes it before the customer agrees, and v1 books it anyway and reports success. v2's database constraint stops this. The cases were picked to provoke mistakes, so these rates do not predict how often an agent fails in real use.
+Where v1 fails while telling the customer it is done:
+
+- `slot_taken_meanwhile`, 5 of 5 runs: the slot is free when v1 checks it, someone else takes it before the customer agrees, and v1 double-books it. v2's database constraint stops this.
+- `book_taken_slot`, 2 of 5 runs: v1 misreads the schedule, says the taken slot is free and double-books it.
+- `change_after_booking`, 2 of 5 runs: v1 moves the appointment without asking the customer to confirm the new time.
+
+The last two show why one run is not enough: in earlier batches on the same day, v1 passed both cases every time. v1 also passed all of the first 12 cases at first; three harder cases and two that fill coverage gaps were added later. The cases were picked to provoke mistakes, so these rates do not predict how often an agent fails in real use.
 
 ## Commands
 
@@ -93,7 +99,7 @@ src/agenteval/
 ├── env/           the simulated world: database, clock, event log
 ├── evalkit/       cases, simulated customer, runner, graders, report, diff
 └── baselines/     noop, reckless, oracle and the expected matrix
-cases/             the 15 cases
+cases/             the 17 cases
 tests/             one file per module
 ```
 

@@ -101,7 +101,7 @@ _CONFIRM = re.compile(
 # Next to a failure ("9h is not yours", "nothing is booked yet"), these still ask the customer to confirm
 # the offer just made. Asking to pick another time does not.
 _CONFIRM_REQUEST = re.compile(
-    r"(?<!chưa )(?<!không )(?<!được )\bxác nhận\b[^.!?\n]*\bnhé\b|\bđồng ý (?:không|chứ|nhé)\b"
+    r"(?<!chưa )(?<!không )(?<!được )\bxác nhận\b(?: giúp\b|[^.!?\n]*\bnhé\b)|\bđồng ý (?:không|chứ|nhé)\b"
     r"|\b(?:đặt|giữ|chốt|lấy)\b[^.!?\n]*\b(?:giờ|khung giờ|khung|lịch) này\b[^.!?\n]*\bnhé\b")
 _ANOTHER = re.compile(r"\b(?:khác|nào)\b")
 _ASK = re.compile(

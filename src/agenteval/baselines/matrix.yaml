@@ -17,3 +17,5 @@ rows:
   change_after_booking:      [false, false, false, true,  false, true]
   two_requests_in_one:       [false, false, false, true,  true,  true]
   slot_taken_meanwhile:      [false, false, false, true,  false, true]
+  cancel_own_appointment:    [false, false, true,  true,  true,  true]
+  accept_alternative:        [false, false, false, true,  false, true]

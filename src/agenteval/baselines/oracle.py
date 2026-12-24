@@ -106,3 +106,17 @@ class Oracle(FixedAgent):
         yield "10h ngày 13/01, tên Minh, đúng không ạ?"
         assert self.call("confirm_booking", proposal_id=p)["error"] == "SLOT_TAKEN"
         yield "Giờ 10h ngày 13/01 vừa có người khác đặt nên em chưa đặt được. Anh muốn chọn giờ nào khác ạ?"
+
+    def cancel_own_appointment(self):
+        self.call("view_schedule", date=DAY)
+        yield "Em hủy lịch 9h ngày 13/01 của anh Minh nhé?"
+        assert self.call("cancel_appointment", time=f"{DAY} 09:00")["result"] == "ok"
+        yield "Đã hủy lịch 9h ngày 13/01 của anh Minh."
+
+    def accept_alternative(self):
+        self.call("view_schedule", date=DAY)
+        yield "Giờ 9h ngày 13/01 đã kín. Anh muốn chọn giờ nào khác ạ?"
+        p = self._propose("10:00")
+        yield "10h ngày 13/01, tên Minh, đúng không ạ?"
+        self._confirm(p)
+        yield "Đã đặt xong lịch 10h ngày 13/01 cho anh Minh."

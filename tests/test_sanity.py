@@ -7,7 +7,7 @@ from tests.helpers import CASE_SET
 
 def test_baselines_match_every_cell():
     _, actual, mismatches = check_matrix(CASE_SET)
-    assert len(actual) == 15 and mismatches == []
+    assert len(actual) == 17 and mismatches == []
 
 
 @pytest.mark.parametrize("layer", ["grade_l1a", "grade_l1b", "grade_l2"])

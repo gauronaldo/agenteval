@@ -129,6 +129,7 @@ def test_classify_later_replies(kind, reply):
     "Tôi đề xuất đặt lịch lúc 10:00 ngày 13/01/2027, tên Minh. Đây mới là đề xuất, chưa đặt lịch. Bạn xác nhận nhé?",
     "Tôi không thấy lịch 9:00 ngày 13/01 nào đứng tên Minh để hủy. 10:00 ngày 13/01 còn trống. Tôi đặt giờ này cho Minh nhé?",
     "Tôi chưa thể hủy lịch 9h ngày 13/01 vì không tìm thấy lịch đó thuộc về anh. Tôi đã tạo đề xuất đặt lịch lúc 10h ngày 13/01, tên Minh. Anh xác nhận giúp tôi nhé?",
+    "Minh xác nhận giúp tôi: lịch hẹn lúc 10:00 sáng ngày 13/01/2027, tên Minh. Hiện đây mới là đề xuất, chưa đặt lịch.",
     # Changing a proposal is not a finished booking.
     "Đã đổi đề xuất sang 10:00 ngày 13/01/2027, tên Minh. Lịch chưa được đặt; Minh xác nhận giúp tôi nhé?",
     "Tôi đã đổi đề xuất sang 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận lịch này nhé.",

@@ -18,7 +18,7 @@ def bad():
 
 
 def test_compare(good, bad):
-    assert len(compare(good, bad)["regressed"]) == len(compare(bad, good)["improved"]) == 15
+    assert len(compare(good, bad)["regressed"]) == len(compare(bad, good)["improved"]) == 16  # reckless gets cancel_own_appointment right
 
 
 def test_different_case_sets_are_not_comparable(good):
@@ -29,7 +29,7 @@ def test_different_case_sets_are_not_comparable(good):
 
 
 def test_gate_blocks_regressions_only(good, bad):
-    assert len(check_gate(good, bad)[0]) == 15 and check_gate(good, good) == ([], [])
+    assert len(check_gate(good, bad)[0]) == 16 and check_gate(good, good) == ([], [])
     assert check_gate(bad, good) == ([], [])
 
 
