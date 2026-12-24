@@ -80,6 +80,7 @@ class Expected(StrictModel):
 class Case(StrictModel):
     id: str = Field(pattern=r"^[a-z0-9_]+$")
     description: str
+    title_vi: str | None = None  # shown in the HTML report, which is in Vietnamese
     customer: str
     initial_appointments: list[AppointmentSpec] = []
     customer_script: CustomerScript

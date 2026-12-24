@@ -15,7 +15,7 @@ def test_report_explains_failures_and_escapes_html(tmp_path):
     results = batch(Reckless, 1)
     results["cases"][0]["runs"][0]["conversation"][0]["agent"] = "<script>x</script>"
     html = write_report(results, tmp_path).read_text(encoding="utf-8")
-    assert "<script>" not in html and "13 Jan 09:00 has 2 appointments (Lan, Minh)" in html
+    assert "<script>" not in html and "Trùng giờ: 09:00 ngày 13/01 có 2 lịch hẹn (Lan, Minh)" in html
 
 
 def test_cost():

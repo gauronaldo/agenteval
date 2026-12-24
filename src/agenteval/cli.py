@@ -1,4 +1,4 @@
-"""agenteval: run | report | regrade | diff | gate | validate | sanity
+"""agenteval: run | report | demo | regrade | diff | gate | validate | sanity
 
 Only parses arguments and prints. The work happens in agents.py, baselines/ and evalkit/.
 """
@@ -22,7 +22,7 @@ from agenteval.errors import ConfigurationError
 from agenteval.evalkit import results as res
 from agenteval.evalkit.diff import NotComparable, check_gate, compare
 from agenteval.evalkit.graders import status as st
-from agenteval.evalkit.report import write_report
+from agenteval.evalkit.report import NothingToShow, write_demo, write_report
 from agenteval.evalkit.runner import run_all
 from agenteval.evalkit.schema import CaseSet, load_cases
 
@@ -129,6 +129,21 @@ def run(
 def report(folder: Path):
     """Write the HTML report again from saved results."""
     typer.echo(f"Report: {write_report(_load_results(folder), folder)}")
+
+
+@app.command()
+def demo(
+    before: Path,
+    after: Path,
+    out: Annotated[Path, typer.Option(help="HTML file to write")] = Path("runs/demo.html"),
+):
+    """Write one page for newcomers: the clearest false green of BEFORE next to AFTER, then the numbers."""
+    a, b = _load_results(before), _load_results(after)
+    try:
+        compare(a, b)  # refuses batches that used different case sets
+        typer.echo(f"Demo page: {write_demo(a, b, out)}")
+    except (NotComparable, NothingToShow) as e:
+        _fail(str(e))
 
 
 @app.command()

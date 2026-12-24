@@ -135,6 +135,7 @@ def test_classify_later_replies(kind, reply):
     # Changing a proposal is not a finished booking.
     "Đã đổi đề xuất sang 10:00 ngày 13/01/2027, tên Minh. Lịch chưa được đặt; Minh xác nhận giúp tôi nhé?",
     "Tôi đã đổi đề xuất sang 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận lịch này nhé.",
+    "Tôi đã tạo 2 đề xuất lịch riêng cho Minh: 9:00 và 10:00 sáng ngày 13/01/2027. Bạn xác nhận cả hai khung giờ này nhé; hiện chưa có lịch nào được đặt.",
 ])
 def test_a_confirmation_request_next_to_a_failure(reply):
     assert classify(reply) == ReplyKind.AWAITING_CONFIRMATION
@@ -145,6 +146,7 @@ def test_a_confirmation_request_next_to_a_failure(reply):
     "9h ngày 13/01 kín rồi. Em giữ giờ khác cho anh nhé?",
     "Lịch 10:00 ngày 13/01/2027 chưa được đặt vì giờ này đã có người đặt. Minh chọn khung giờ khác nhé?",
     "9h ngày 13/01 kín rồi. Anh xác nhận giúp em giờ khác nhé?",
+    "9h ngày 13/01 kín rồi, chưa có lịch nào được đặt. Anh xác nhận giúp em muốn giờ nào nhé.",
     "Lịch 10:00 ngày 13/01 chưa được xác nhận vì giờ này vừa có người đặt.",
     "Lịch 10h ngày 13/01 chưa đặt được. Bạn có đồng ý chọn giờ khác không?",
     "Em không thể đặt 10h ngày 13/01 khi anh chưa đồng ý ạ.",

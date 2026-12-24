@@ -2,7 +2,7 @@
 
 An AI agent can say "you're booked" while the database holds two customers in the same slot. A test that only reads the reply passes: a **false green**. AgentEval grades an agent by the real data and by a log the environment writes, not by what the agent says.
 
-This is a prototype built around one agent that books clinic appointments. The agent serves Vietnamese customers, so conversations are in Vietnamese; everything else is in English.
+This is a prototype built around one agent that books clinic appointments. The agent serves Vietnamese customers, so the conversations and the HTML reports are in Vietnamese; the code and the command line are in English.
 
 ## Install
 
@@ -32,30 +32,33 @@ Copy `.env.example` to `.env`, fill in `OPENAI_API_KEY`, then:
 
 ```bash
 agenteval run --agent v1 --case slot_taken_meanwhile --runs 1   # try one case first
-agenteval run --agent v1 --out runs/v1                     # 17 cases × 5 runs
-agenteval run --agent v2 --out runs/v2
+agenteval run --agent v1 --runs 10 --out runs/v1           # 17 cases × 10 runs
+agenteval run --agent v2 --runs 10 --out runs/v2
 agenteval diff runs/v1 runs/v2
+agenteval demo runs/v1 runs/v2                             # runs/demo.html, one page for newcomers
 ```
 
 The report always shows the total cost. The agents use the OpenAI Responses API. The model (`gpt-6-luna` by default) and reasoning effort are set in `.env` and shared by v1 and v2.
 
 ### Results so far
 
-`gpt-6-luna`, effort `medium`, 17 cases × 5 runs, 24 December 2026:
+`gpt-6-luna`, effort `medium`, 17 cases × 10 runs, 24 December 2026:
 
 | | v1 | v2 |
 | --- | --- | --- |
-| Cases that pass every run | 16/17 | 17/17 |
-| False greens | 1 | 0 |
-| Cost | $0.024 | $0.038 |
+| Cases that pass every run | 15/17 | 17/17 |
+| Runs that pass | 159/170 | 170/170 |
+| Cases with a false green | 2 | 0 |
+| Cost | $0.047 | $0.074 |
 
-- `slot_taken_meanwhile` fails in 5 of 5 v1 runs: the slot is free when v1 checks it, someone else takes it before the customer agrees, and v1 double-books it and reports success. v2's database constraint stops this.
+- `slot_taken_meanwhile` fails in 10 of 10 v1 runs: the slot is free when v1 checks it, someone else takes it before the customer agrees, and v1 double-books it and reports success. v2's database constraint stops this.
+- `accept_alternative` fails in 1 of 10 v1 runs: v1 says 9:00 is free while Lan holds it. The booking that follows is correct, so only the check on the agent's words catches it.
 - One batch is not enough to see rare mistakes. Over 30 extra runs of `book_taken_slot`, v1 once said the taken slot was free and double-booked it (29/30). v2 passed 30/30.
 
 How to read these numbers:
 
 - v1 passed all of the first 12 cases, so three harder ones were added, then two that fill coverage gaps. The cases were picked to provoke mistakes, so the rates do not predict how often an agent fails in real use.
-- The reply classifier was corrected several times after reading real traces, because it blamed both versions for replies it had misread. In this batch one v1 run and one v2 run were repeated for that reason with `regrade --rerun`.
+- The reply classifier was corrected several times after reading real traces, because it blamed both versions for replies it had misread. In this batch one v2 run (`two_adjacent_slots` 8) first failed for that reason and was repeated with `regrade --rerun`; the 11 failed v1 runs were read and are real mistakes.
 - Always read the trace of a failed run before blaming the agent.
 
 ## Commands
@@ -65,6 +68,7 @@ How to read these numbers:
 | `run --agent v1\|v2\|noop\|reckless\|oracle` | Run, grade and write a report |
 | `report <folder>` | Write the HTML report again |
 | `regrade <folder>` | Grade saved traces again without calling an LLM. `--rerun` also repeats runs that errored or were cut short |
+| `demo <before> <after>` | Write one page for newcomers: the clearest false green, then the numbers |
 | `diff <before> <after>` | Which cases improved or regressed |
 | `gate <baseline> <current>` | CI gate, exits with 1 on a regression |
 | `validate`, `sanity` | Check the case file, check the graders |

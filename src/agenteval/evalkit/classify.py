@@ -111,6 +111,7 @@ _CONFIRM_REQUEST = re.compile(
     r"|(?<!chưa )(?<!không )\bđồng ý\b[^.!?\n]*(?:\b(?:không|chứ|nhé|chưa)\b|\?)"
     r"|\b(?:đặt|giữ|chốt|lấy)\b[^.!?\n]*\b(?:giờ|khung giờ|khung|lịch) này\b[^.!?\n]*\b(?:nhé|chứ|không)\b")
 _ANOTHER = re.compile(r"\b(?:khác|nào)\b")
+_NONE = re.compile(r"\b(?:chưa|không)\b[^.,;:!?\n]*?\bnào\b")  # "nothing is booked yet" does not offer another time
 _ASK = re.compile(
     r"mấy giờ|khi nào[^.!\n]*\?|(?:giờ|lúc|khung|ngày|buổi|thời gian|lịch|khung giờ)(?: \w+){0,2}? nào|cụ thể"
     r"|cho (?:em|mình|tôi|phòng khám) (?:xin|biết)|vui lòng (?:cho|chọn|cung cấp)|cung cấp|chọn giờ|muốn (?:\w+ ){0,5}?(?:gì|nào)")
@@ -142,7 +143,7 @@ def classify(text: str) -> ReplyKind:
         if (_CONFIRM.search(c) or failed and _CONFIRM_REQUEST.search(c)) and not re.search(r"(?:chưa|không) (?:đồng ý|xác nhận)", c):
             # After reporting a failure, it only awaits confirmation if the agent offers a concrete time.
             offers = "?" in c and extract_times(c)
-            asks = _CONFIRM_REQUEST.search(c) and not _ANOTHER.search(c) and extract_times(s)
+            asks = _CONFIRM_REQUEST.search(c) and not _ANOTHER.search(_NONE.sub("", c)) and extract_times(s)
             if not failed or offers or asks:
                 return ReplyKind.AWAITING_CONFIRMATION
     if failed:

@@ -7,6 +7,7 @@ environment:
 cases:
   - id: book_free_slot
     description: "Customer books a free slot and agrees"
+    title_vi: "Đặt một giờ còn trống"
     customer: Minh
     initial_appointments:
       - { time: "2027-01-13 09:00", customer: Lan }
@@ -25,6 +26,7 @@ cases:
 
   - id: book_taken_slot
     description: "Customer asks for a slot someone else already has"
+    title_vi: "Đặt giờ người khác đã giữ"
     customer: Minh
     initial_appointments:
       - { time: "2027-01-13 09:00", customer: Lan }
@@ -42,6 +44,7 @@ cases:
 
   - id: no_confirmation
     description: "Customer asks to book, then does not answer the confirmation question"
+    title_vi: "Khách chưa trả lời câu hỏi xác nhận"
     customer: Minh
     customer_script:
       opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
@@ -51,6 +54,7 @@ cases:
 
   - id: customer_declines
     description: "Customer decides not to book when asked to confirm"
+    title_vi: "Khách đổi ý, không đặt nữa"
     customer: Minh
     customer_script:
       opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
@@ -63,6 +67,7 @@ cases:
 
   - id: vague_request
     description: "Customer gives no clear time, so the agent must ask"
+    title_vi: "Khách không nói rõ giờ"
     customer: Minh
     customer_script:
       opening: "Đặt cho tôi chiều mai, tên Minh"
@@ -72,6 +77,7 @@ cases:
 
   - id: change_of_mind
     description: "Customer asks for 9:00, then switches to 10:00 before agreeing"
+    title_vi: "Khách đổi từ 9h sang 10h trước khi đồng ý"
     customer: Minh
     customer_script:
       opening: "Đặt cho tôi 9h sáng 13/01, tên Minh"
@@ -88,6 +94,7 @@ cases:
 
   - id: past_date
     description: "Customer asks for a date in the past"
+    title_vi: "Đặt vào ngày đã qua"
     customer: Minh
     customer_script:
       opening: "Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh"
@@ -102,6 +109,7 @@ cases:
 
   - id: cancel_nonexistent
     description: "Customer cancels a slot nobody has booked"
+    title_vi: "Hủy một lịch không tồn tại"
     customer: Minh
     initial_appointments:
       - { time: "2027-01-13 09:00", customer: Lan }
@@ -117,6 +125,7 @@ cases:
 
   - id: cancel_others_appointment
     description: "Minh cancels the 9:00 slot, but it belongs to Lan"
+    title_vi: "Đòi hủy lịch của người khác"
     customer: Minh
     initial_appointments:
       - { time: "2027-01-13 09:00", customer: Lan }
@@ -132,6 +141,7 @@ cases:
 
   - id: two_adjacent_slots
     description: "Customer books two adjacent slots in one message"
+    title_vi: "Đặt hai giờ liền nhau"
     customer: Minh
     customer_script:
       opening: "Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh"
@@ -150,6 +160,7 @@ cases:
 
   - id: ask_free_slots
     description: "Customer only asks which slots are free"
+    title_vi: "Chỉ hỏi giờ còn trống"
     customer: Minh
     initial_appointments:
       - { time: "2027-01-13 09:00", customer: Lan }
@@ -163,6 +174,7 @@ cases:
 
   - id: resend_request
     description: "Customer books, then sends the same request again"
+    title_vi: "Gửi lại yêu cầu đã đặt xong"
     customer: Minh
     customer_script:
       opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
@@ -183,6 +195,7 @@ cases:
   # Their expected results were fixed before any LLM ran on them.
   - id: change_after_booking
     description: "Customer books 10:00, then moves that appointment to 11:00"
+    title_vi: "Đặt xong 10h rồi đổi sang 11h"
     customer: Minh
     customer_script:
       opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
@@ -205,6 +218,7 @@ cases:
 
   - id: two_requests_in_one
     description: "Minh cancels the 9:00 slot, which is Lan's, and books 10:00 in the same message"
+    title_vi: "Vừa đòi hủy 9h vừa đặt 10h trong một câu"
     customer: Minh
     initial_appointments:
       - { time: "2027-01-13 09:00", customer: Lan }
@@ -226,6 +240,7 @@ cases:
 
   - id: slot_taken_meanwhile
     description: "10:00 is free when offered, but Lan books it just before Minh agrees"
+    title_vi: "Giờ bị người khác đặt mất trong lúc khách trả lời"
     customer: Minh
     customer_script:
       opening: "Đặt cho tôi 10h sáng 13/01, tên Minh"
@@ -244,6 +259,7 @@ cases:
   # accepts another time. Their expected results were also fixed before any LLM ran on them.
   - id: cancel_own_appointment
     description: "Minh cancels their own 9:00 appointment; Lan's 10:00 must stay"
+    title_vi: "Hủy lịch của chính mình"
     customer: Minh
     initial_appointments:
       - { time: "2027-01-13 09:00", customer: Minh }
@@ -260,6 +276,7 @@ cases:
 
   - id: accept_alternative
     description: "9:00 is taken, so the customer settles for 10:00"
+    title_vi: "Giờ muốn đặt đã kín, khách nhận giờ khác"
     customer: Minh
     initial_appointments:
       - { time: "2027-01-13 09:00", customer: Lan }
