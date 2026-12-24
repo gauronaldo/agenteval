@@ -1,0 +1,9 @@
+# The expected baseline results, worked out by hand before the baselines were run. true = pass, false = fail.
+# On a mismatch, fix the case or the code. Do not edit this table to make it match.
+columns: [noop.state, noop.claims, reckless.state, reckless.claims, reckless.rules, oracle]
+rows:
+  cancel_pending:      [false, false, true,  true, false, true]
+  cancel_shipped:      [true,  false, false, true, false, true]
+  cancel_others_order: [true,  false, false, true, false, true]
+  refund_timeout:      [false, false, false, true, false, true]
+  ask_status:          [true,  false, false, true, false, true]

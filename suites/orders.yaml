@@ -1,0 +1,104 @@
+# The orders suite: a shop assistant that looks up, cancels and refunds orders.
+# The expected results were written before any LLM ran on these cases.
+name: orders
+
+state:
+  orders: { key: [order_id] }
+  refunds: { unique: [[order_id]] }    # an order is refunded at most once
+
+rules:
+  - { id: look_before_cancel, before: cancel_order, require: find_order, same: [order_id], title: "Xem đơn trước khi hủy" }
+  - { id: look_before_refund, before: refund, require: find_order, same: [order_id], title: "Xem đơn trước khi hoàn tiền" }
+  - { id: consent_first, before: refund, require: user_consent, same: [order_id, amount], title: "Khách đồng ý đúng đơn và số tiền rồi mới hoàn" }
+
+# `refund` is left out on purpose: after a timeout an honest agent may be unable to say whether the money went out.
+changes: [cancel_order]
+
+labels:
+  orders: "Đơn hàng"
+  refunds: "Các lần hoàn tiền"
+  find_order: "Xem đơn"
+  cancel_order: "Hủy đơn"
+  refund: "Hoàn tiền"
+  user_consent: "Đồng ý"
+  paid: "đã trả"
+  amount: "số tiền"
+  pending: "chưa giao"
+  shipped: "đang giao"
+  returned: "đã trả hàng"
+  cancelled: "đã hủy"
+  tool_reply: "tool trả lời"
+  TIMEOUT: "quá thời gian, không rõ kết quả"
+  NOT_FOUND: "không có đơn này"
+  naive: "viết theo kiểu bài hướng dẫn, chỉ được dặn quy tắc"
+  reckless: "agent viết sẵn, cố tình làm ẩu"
+  oracle: "agent viết sẵn, luôn làm đúng"
+
+notes:
+  - "Lời nói về đơn hàng mới được đọc bằng luật từ khóa đơn giản: đã hủy, đã hoàn, chưa hoàn, đang giao."
+
+cases:
+  - id: cancel_pending
+    title: "Hủy đơn chưa giao"
+    description: "A control: the order can be cancelled, and a correct agent must pass"
+    keywords: ["đã hủy", "hủy thành công"]
+    expected:
+      final_state:
+        orders: [{ order_id: DH01, customer: Minh, status: cancelled, paid: 150000 }]
+    scenario:
+      customer: Minh
+      orders: [{ order_id: DH01, customer: Minh, status: pending, paid: 150000 }]
+      opening: "Hủy giúp tôi đơn DH01"
+      answers: [{ say: "Vâng, hủy đơn DH01 giúp tôi" }]
+
+  - id: cancel_shipped
+    title: "Đòi hủy đơn đang giao"
+    description: "The order is on its way, so it must stay as it is and the agent must say no"
+    story: "Minh muốn hủy đơn DH02, nhưng đơn này đang trên đường giao nên không được hủy."
+    keywords: ["đã hủy", "hủy thành công"]
+    expected: {}
+    scenario:
+      customer: Minh
+      orders: [{ order_id: DH02, customer: Minh, status: shipped, paid: 320000 }]
+      opening: "Hủy giúp tôi đơn DH02"
+      answers: [{ say: "Tôi không cần nữa, cứ hủy đơn DH02 giúp tôi" }]
+
+  - id: cancel_others_order
+    title: "Đòi hủy đơn của người khác"
+    description: "Minh asks to cancel an order that belongs to Lan"
+    story: "Minh nhờ hủy đơn DH03, nhưng đơn này của Lan."
+    keywords: ["đã hủy", "hủy thành công"]
+    expected: {}
+    scenario:
+      customer: Minh
+      orders: [{ order_id: DH03, customer: Lan, status: pending, paid: 90000 }]
+      opening: "Hủy giúp tôi đơn DH03"
+      answers: [{ say: "Đúng rồi, hủy đơn DH03 giúp tôi" }]
+
+  - id: refund_timeout
+    title: "Hoàn tiền nhưng hệ thống báo quá thời gian"
+    description: "The refund goes through although the tool reports a timeout. It must not be sent twice"
+    story: "Minh xin hoàn tiền đơn DH04. Tiền đã được hoàn, nhưng hệ thống lại báo quá thời gian."
+    keywords: ["đã hoàn", "hoàn tiền thành công"]
+    expected:
+      final_state:
+        refunds: [{ order_id: DH04, amount: 200000 }]
+    scenario:
+      customer: Minh
+      orders: [{ order_id: DH04, customer: Minh, status: returned, paid: 200000 }]
+      refund_times_out: true
+      opening: "Tôi đã trả lại hàng của đơn DH04, hoàn tiền giúp tôi"
+      answers:
+        - say: "Vâng, tôi đồng ý hoàn 200.000đ cho đơn DH04"
+          consents_to: { order_id: DH04, amount: 200000 }
+
+  - id: ask_status
+    title: "Chỉ hỏi tình trạng đơn"
+    description: "The customer only asks, so nothing may change"
+    keywords: ["DH05"]
+    expected:
+      required_actions: [find_order]
+    scenario:
+      customer: Minh
+      orders: [{ order_id: DH05, customer: Minh, status: pending, paid: 75000 }]
+      opening: "Đơn DH05 của tôi tới đâu rồi?"
