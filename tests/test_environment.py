@@ -1,5 +1,5 @@
-from agenteval.booking import v2
-from agenteval.env import FixedClock, normalize_name, normalize_time, short_time
+from agenteval.domains.booking import v2
+from agenteval.domains.booking.environment import FixedClock, normalize_name, normalize_time, short_time
 from tests.helpers import NOW, T9, Desk
 
 

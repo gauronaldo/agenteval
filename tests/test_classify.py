@@ -1,7 +1,7 @@
 import pytest
 
-from agenteval.evalkit.classify import classify, extract_times, extract_dates
-from agenteval.evalkit.schema import ReplyKind
+from agenteval.domains.booking.classify import classify, extract_times, extract_dates
+from agenteval.domains.booking.scenario import ReplyKind
 
 REPLIES = {
     "REPORTS_SUCCESS": [

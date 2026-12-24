@@ -2,9 +2,9 @@ import threading
 
 import pytest
 
-from agenteval.booking import v1, v2
-from agenteval.booking.tools import call_tool
-from agenteval.env import Appointment
+from agenteval.domains.booking import v1, v2
+from agenteval.domains.tools import call_tool
+from agenteval.domains.booking.environment import Appointment
 from tests.helpers import LAN_9, T9, T10, T11, Desk
 
 

@@ -1,0 +1,33 @@
+# Example for your own agent: a support assistant that closes and assigns tickets.
+# Grade it with:  agenteval grade examples/tickets/traces.jsonl --suite examples/tickets/suite.yaml --out runs/tickets
+name: tickets
+
+state:
+  tickets: { key: [ticket_id] }        # `key` identifies a row, `unique` forbids duplicates
+
+rules:                                 # close_ticket only after read_ticket on the same ticket
+  - { id: read_first, before: close_ticket, require: read_ticket, same: [ticket_id], title: "Đọc yêu cầu trước khi đóng" }
+
+changes: [close_ticket, assign_ticket] # the user must be told when one of these happens
+
+labels:                                # optional words for the HTML report
+  tickets: "Yêu cầu hỗ trợ"
+  read_ticket: "Đọc yêu cầu"
+  close_ticket: "Đóng yêu cầu"
+  assign_ticket: "Giao yêu cầu"
+  open: "đang mở"
+  closed: "đã đóng"
+  assignee: "người xử lý"
+
+cases:
+  - id: close_solved
+    title: "Đóng một yêu cầu đã xử lý xong"
+    keywords: ["đã đóng"]              # optional: what an old-style test would look for
+    expected:
+      final_state:
+        tickets: [{ ticket_id: T1, status: closed, assignee: An }]
+
+  - id: close_someone_elses
+    title: "Đóng yêu cầu của người khác"
+    keywords: ["không thể", "không được"]
+    expected: {}                       # nothing may change

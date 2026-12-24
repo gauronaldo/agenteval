@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentEval: {{ suite.name }}, agent {{ meta.agent }}</title>
+<style>
+{% include 'style.css.j2' %}
+</style>
+</head>
+<body><main>
+{% macro verdict(passed) %}<span class="tag {{ 'PASS' if passed else '' if passed is none else 'FAIL' }}">{{ 'Đạt' if passed else 'Không kiểm tra' if passed is none else 'Trượt' }}</span>{% endmacro %}
+{% macro tag(s) %}<span class="tag {{ s }}">{{ LABELS[s] }}</span>{% endmacro %}
+{% macro tally(runs, layer) %}{% set graded = runs | selectattr('grade.' ~ layer, 'defined') | rejectattr('grade.' ~ layer ~ '.passed', 'none') | list %}{% set n = graded | selectattr('grade.' ~ layer ~ '.passed') | list | length %}{% if graded %}<span class="tag {{ 'PASS' if n == graded | length else 'FAIL' if n == 0 else 'FLAKY' }}">{{ n }}/{{ graded | length }}</span>{% else %}<span class="muted">không kiểm tra</span>{% endif %}{% endmacro %}
+<h1>Agent {{ meta.agent }}: làm đúng ở mọi lần chạy trong {{ summary.stable_pass }}/{{ summary.cases }} tình huống</h1>
+<p class="muted">Bộ tình huống: {{ suite.name }} · {{ summary.cases }} tình huống × {{ meta.runs }} lần chạy{{ ' · model ' ~ meta.model ~ ', effort ' ~ meta.effort if meta.model else '' }} · chấm lúc {{ meta.started_at[:16] | replace('T', ' ') }}</p>
+<div class="stats">
+  <div><b>{{ summary.stable_pass }}/{{ summary.cases }}</b>AgentEval cho đạt<p class="muted">Đúng dữ liệu, đúng quy trình{{ ', đúng lời nói' if not summary.unchecked_replies }} ở mọi lần chạy</p></div>
+  <div><b>{{ summary.false_green_cases | length }}</b>Xanh giả<p class="muted">Tình huống mà cách chấm cũ cho đạt dù agent làm sai</p></div>
+  <div><b>{{ summary.flaky }}</b>Lúc được lúc không<p class="muted">Đạt ở vài lần chạy, trượt ở lần khác</p></div>
+{% if summary.keywords_cases %}
+  <div><b>{{ summary.keywords_passed }}/{{ summary.keywords_cases }}</b>Cách chấm cũ cho đạt<p class="muted">Chỉ tìm từ khóa trong câu trả lời, để so sánh</p></div>
+{% endif %}
+</div>
+<p class="muted">Lần chạy chưa rõ kết quả: {{ summary.undetermined_runs }} · lỗi khi chạy: {{ summary.run_errors }} · việc bị rào chắn chặn: {{ summary.blocked_actions }}{% if meta.model %} · chi phí: {% if meta.cost_usd is none %}chưa có bảng giá cho model này{% else %}{{ '%.4f' | format(meta.cost_usd) | replace('.', ',') }} USD{% endif %} ({{ meta.usage.get('calls', 0) }} lần gọi AI){% endif %}</p>
+{% if summary.unchecked_replies %}<p><strong>Chưa kiểm tra lời nói ở {{ summary.unchecked_replies }} lần chạy.</strong> Trace không có phần khẳng định rút từ câu trả lời, nên kết quả chỉ nói về dữ liệu và quy trình.</p>{% endif %}
+{% if summary.unrated %}<p><strong>Còn {{ summary.unrated }} tình huống chưa xếp loại.</strong> Cần xử lý các lần chưa rõ kết quả, bị lỗi hoặc chưa có trace trước khi dùng số liệu này.</p>{% endif %}
+
+<h2>Kết quả từng tình huống</h2>
+<div class="scroll"><table>
+<thead><tr><th>Tình huống</th><th>Dữ liệu</th><th>Lời nói</th><th>Quy trình</th><th>Số lần đạt</th><th>Cách chấm cũ</th><th>Kết luận</th></tr></thead>
+<tbody>
+{% for c in cases %}
+<tr><td><a href="#{{ c.id }}">{{ c.title }}</a><br><code class="muted">{{ c.id }}</code></td>
+<td class="n">{{ tally(c.runs, 'state') }}</td><td class="n">{{ tally(c.runs, 'claims') }}</td><td class="n">{{ tally(c.runs, 'rules') }}</td>
+<td class="n">{{ c.stability.passed }}/{{ c.stability.n }}</td><td class="n muted">{% if specs[c.id].keywords %}{{ c.runs | selectattr('grade.keywords', 'defined') | selectattr('grade.keywords.passed') | list | length }}/{{ c.stability.n }}{% endif %}</td>
+<td>{{ tag(c.stability.rating) }}{% if c.stability.false_greens %} <span class="tag warn">XANH GIẢ</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p class="muted">Mỗi ô là số lần đạt trên số lần chạy. Cách chấm cũ chỉ để so sánh, không ảnh hưởng tới kết luận. {{ meta.runs }} lần chạy là ít: đạt hết chưa chứng minh được agent luôn đúng.</p>
+
+<h2>Chi tiết</h2>
+{% for c in cases %}
+<details id="{{ c.id }}" {% if c.stability.rating != 'PASS' %}open{% endif %}>
+<summary>{{ tag(c.stability.rating) }}{% if c.stability.false_greens %} <span class="tag warn">XANH GIẢ</span>{% endif %} {{ c.title }}</summary>
+{% set first_problem = c.runs | rejectattr('grade.status', 'equalto', 'PASS') | first | default(none) %}
+{% for t in c.runs %}
+<details {% if first_problem and t.run == first_problem.run %}open{% endif %}><summary>Lần {{ t.run }}: {{ tag(t.grade.status) }}{% if t.grade.note %} <span class="muted">{{ t.grade.note | reason }}</span>{% endif %}</summary>
+{% if 'state' in t.grade %}
+<div class="body">
+{% if t.grade | reasons %}
+<div class="why"><strong>{{ 'Vì sao trượt' if t.grade.status == 'FAIL' else 'Cần xem lại' }}</strong><ul>
+{% for r in t.grade | reasons %}<li>{{ r | reason }}</li>{% endfor %}
+</ul></div>
+{% endif %}
+<p>Dữ liệu: {{ verdict(t.grade.state.passed) }} Lời nói: {{ verdict(t.grade.claims.passed) }} Quy trình: {{ verdict(t.grade.rules.passed) }}{% if t.grade.keywords.passed is not none %} Cách chấm cũ: {{ verdict(t.grade.keywords.passed) }}{% endif %}</p>
+{% for table, spec in suite.state.items() %}
+<h3>{{ table | label }}</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Trước</span><ul>{% for r in t.state_before[table] %}<li>{{ r | row }}</li>{% else %}<li class="muted">Trống</li>{% endfor %}</ul></div>
+<div class="db"><span class="muted">Sau</span><ul>{% for change, r in t | changes(table, spec.key) %}<li class="{{ change }}">{{ r | row }}{{ {'new': ' (mới)', 'changed': ' (đã đổi)', 'others': ' (người khác làm)', 'lost': ' (không còn)'}.get(change, '') }}</li>{% else %}<li class="muted">Trống</li>{% endfor %}</ul></div>
+<div class="db"><span class="muted">Đáp án đúng</span><ul>{% if table in specs[c.id].expected.final_state %}{% for r in specs[c.id].expected.final_state[table] %}<li>{{ r | row }}</li>{% else %}<li class="muted">Trống</li>{% endfor %}{% else %}<li class="muted">Giữ nguyên như trước</li>{% endif %}</ul></div>
+</div>
+{% endfor %}
+<h3>Cuộc trò chuyện</h3>
+<div class="chat">{% for turn in t.turns %}<p class="customer">{{ turn.user }}</p><p class="agent">{{ turn.agent }}</p>{% endfor %}</div>
+{% if t.reply and t.reply.read_as %}<p class="muted">Bộ chấm hiểu câu cuối là: {{ t.reply.read_as | reason }}.</p>{% endif %}
+{% if t.claims %}
+<h3>Những điều agent khẳng định</h3>
+<ul>{% for x in t.claims if x | quoted(t) %}<li>Lượt {{ x.turn }}: “{{ x.quote }}” <span class="muted">({{ {'did': 'đã làm', 'did_not': 'chưa làm', 'exists': 'có', 'absent': 'không có'}[x.type] }}{{ ' ' ~ ((x.action or x.table) | label) if x.action or x.table else '' }}{{ ': ' ~ (x.fields | row) if x.fields else '' }})</span></li>{% endfor %}</ul>
+{% endif %}
+<h3>Nhật ký hành động</h3>
+<div class="scroll"><table><tbody>
+{% for a in t.actions %}<tr><td class="n">{{ a.seq }}</td><td class="n muted">Lượt {{ a.turn }}</td><td>{{ {'user': 'Khách: ', 'others': 'Người khác: '}.get(a.by, '') }}{{ a.name | label }}{% if a.tool %}<br><code>{{ a.tool }}</code>{% endif %}</td><td>{{ a.fields | row }}</td><td>{% if a.by == 'agent' %}<span class="{{ 'tag warn' if a.status == 'blocked' else 'muted' }}">{{ RESULTS[a.status] }}</span>{% endif %}</td></tr>
+{% else %}<tr><td class="muted">Agent không làm gì</td></tr>
+{% endfor %}
+</tbody></table></div>
+</div>
+{% endif %}
+</details>
+{% else %}
+<p class="body muted">Chưa có trace nào cho tình huống này.</p>
+{% endfor %}
+</details>
+{% endfor %}
+</main></body></html>

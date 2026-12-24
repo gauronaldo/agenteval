@@ -1,36 +1,39 @@
-"""agenteval: run | report | demo | regrade | diff | gate | validate | sanity
+"""agenteval: grade | run | report | demo | regrade | diff | gate | validate | sanity
 
-Only parses arguments and prints. The work happens in agents.py, baselines/ and evalkit/.
+Only parses arguments and prints. The work happens in core/ and domains/.
 """
 from __future__ import annotations
 
+import os
 import sys
 from datetime import datetime
-from enum import Enum
 from pathlib import Path
 from typing import Annotated, NoReturn, Optional
 
 import typer
+import yaml
 from dotenv import load_dotenv
 from pydantic import ValidationError
 
-from agenteval.agents import LLM_AGENTS, build_factory, resolve_model
-from agenteval.baselines import BASELINES
-from agenteval.baselines.sanity import check_matrix
-from agenteval.env import FixedClock
-from agenteval.errors import ConfigurationError
-from agenteval.evalkit import results as res
-from agenteval.evalkit.diff import NotComparable, check_gate, compare
-from agenteval.evalkit.graders import status as st
-from agenteval.evalkit.report import NothingToShow, write_demo, write_report
-from agenteval.evalkit.runner import run_all
-from agenteval.evalkit.schema import CaseSet, load_cases
+from agenteval.core import results as res
+from agenteval.core import status as st
+from agenteval.core.checks import reasons
+from agenteval.core.checks.rules import unused_rules
+from agenteval.core.diff import NotComparable, check_gate, compare
+from agenteval.core.errors import ConfigurationError, InvalidTrace
+from agenteval.core.messages import english
+from agenteval.core.report import NothingToShow, write_demo, write_report
+from agenteval.core.runner import Domain, run_all
+from agenteval.core.sanity import check_matrix
+from agenteval.core.suite import Suite, load_suite
+from agenteval.core.trace import explain, load_traces
+from agenteval.domains import DOMAINS
+from agenteval.domains.booking import legacy
 
 app = typer.Typer(help="Grade AI agents by what they did, not by what they said.",
                   no_args_is_help=True, add_completion=False, pretty_exceptions_enable=False)
-DEFAULT_CASES = Path("cases/booking.yaml")
-AgentName = Enum("AgentName", {n: n for n in (*LLM_AGENTS, *BASELINES)}, type=str)
-CasesOption = Annotated[Path, typer.Option("--cases", help="Case file (YAML)")]
+SuiteOption = Annotated[str, typer.Option("--suite", help=f"{' | '.join(DOMAINS)}, or the path of a suite file")]
+SuitesOption = Annotated[Optional[str], typer.Option("--suite", help="Only this suite. Default: every example suite")]
 
 
 def _fail(message: str) -> NoReturn:
@@ -38,47 +41,75 @@ def _fail(message: str) -> NoReturn:
     raise typer.Exit(1)
 
 
-def _load_cases(path: Path) -> CaseSet:
+def _load_suite(name: str) -> Suite:
+    path = Path("suites") / f"{name}.yaml" if name in DOMAINS else Path(name)
     try:
-        return load_cases(path)
-    except FileNotFoundError:
-        _fail(f"Case file not found: {path}. Run from the project folder, or pass --cases.")
+        suite = load_suite(path)
+        if suite.name in DOMAINS:
+            DOMAINS[suite.name].check_suite(suite)
+        return suite
+    except (FileNotFoundError, IsADirectoryError, PermissionError):
+        _fail(f"Suite not found: {path}. For an example suite, run from the project folder.")
+    except yaml.YAMLError as e:
+        _fail(f"Invalid suite {path}: {e}")
     except ValidationError as e:
-        _fail(f"Invalid case file: {path}\n" + "\n".join(
-            f"  {'.'.join(map(str, x['loc']))}: {x['msg']}" for x in e.errors()))
+        _fail(f"Invalid suite {path}: {explain(e)}")
+    except ValueError as e:
+        _fail(f"Invalid suite {path}: {e}")
+
+
+def _domain(suite: Suite) -> Domain:
+    if suite.name not in DOMAINS:
+        _fail(f"'{suite.name}' is not an example suite, so there is no agent to run. Use 'agenteval grade' with your own traces.")
+    return DOMAINS[suite.name]
 
 
 def _load_results(path: Path) -> dict:
     try:
-        return res.load(path)
+        results = res.load(path)
     except FileNotFoundError:
         _fail(f"Results not found: {path}")
+    if legacy.is_legacy(results):
+        return legacy.upgrade(results, _load_suite("booking"), DOMAINS["booking"])
+    if results.get("format") != res.FORMAT:
+        _fail(f"{path} was written by another version of agenteval")
+    return results
+
+
+def _output_folder(folder: Path, out: Path | None) -> Path:
+    """Results saved in the old format are kept as they are."""
+    if out is None and legacy.is_legacy(res.load(folder)):
+        _fail(f"{folder} holds results in the old format, which are never overwritten. Add --out to write elsewhere.")
+    return out or folder
 
 
 def _print_summary(results: dict) -> None:
     s, meta = results["summary"], results["meta"]
     typer.echo()
-    for label, value in (("Old-style check (L0)", f"{s['L0_passed']}/{s['cases']} pass"),
-                         ("AgentEval (L1 + L2)", f"{s['stable_pass']}/{s['cases']} pass every run"),
+    old_style = f"{s['keywords_passed']}/{s['keywords_cases']} pass" if s["keywords_cases"] else "no keywords given"
+    for label, value in (("Old-style check", old_style),
+                         ("AgentEval", f"{s['stable_pass']}/{s['cases']} pass every run"),
                          ("False greens", ", ".join(s["false_green_cases"]) or "none")):
         typer.echo(f"{label} {'.' * (26 - len(label))} {value}")
     typer.echo()
     for c in results["cases"]:
-        l3 = c["L3"]
-        if l3["rating"] == st.PASS:
+        s3 = c["stability"]
+        if s3["rating"] == st.PASS:
             continue
-        typer.secho(f"{st.LABELS[l3['rating']]:<8}", fg="red" if l3["rating"] == st.FAIL else "yellow", nl=False)
-        reasons = []
+        typer.secho(f"{st.LABELS[s3['rating']]:<8}", fg="red" if s3["rating"] == st.FAIL else "yellow", nl=False)
+        why = [] if c["runs"] else ["no traces"]
         for t in c["runs"]:
             g = t["grade"]
             if g["status"] == st.FAIL:
-                reasons += [f"{layer}: {r}" for layer in ("L1", "L2") for r in g[layer]["reasons"]]
+                why += [english(r) for r in reasons(g)]
             elif g["note"]:
-                reasons.append(g["note"])
-        typer.echo(f" {c['id']:<26} {l3['passed']}/{l3['n']}  " + "; ".join(list(dict.fromkeys(reasons))[:2]))
+                why.append(english(g["note"]))
+        typer.echo(f" {c['id']:<26} {s3['passed']}/{s3['n']}  " + "; ".join(list(dict.fromkeys(why))[:2]))
     if s["unrated"]:
-        typer.secho(f"\n{s['unrated']} cases are unrated. Resolve them before using these numbers: read the trace, "
-                    "add classifier patterns, then run 'agenteval regrade --rerun'.", fg="yellow")
+        typer.secho(f"\n{s['unrated']} cases are unrated. Resolve them before using these numbers.", fg="yellow")
+    if s["unchecked_replies"]:
+        typer.secho(f"\nThe agent's words were not checked in {s['unchecked_replies']} runs: their traces have no 'claims'. "
+                    "The result covers the data and the rules only.", fg="yellow")
     if meta["model"]:
         cost = "unknown price for this model" if meta["cost_usd"] is None else f"{meta['cost_usd']:.4f} USD"
         typer.echo(f"\nCost: {cost} ({meta['usage'].get('calls', 0)} LLM calls)")
@@ -90,58 +121,97 @@ def _save(results: dict, folder: Path) -> None:
 
 
 @app.command()
+def grade(
+    traces: Annotated[Path, typer.Argument(help="JSONL file, one run per line")],
+    suite: SuiteOption,
+    out: Annotated[Optional[Path], typer.Option(help="Output folder")] = None,
+    agent: Annotated[Optional[str], typer.Option(help="Name shown in the report. Default: the file name")] = None,
+):
+    """Grade traces recorded from your own agent. Calls no LLM."""
+    s, name = _load_suite(suite), agent or traces.stem
+    try:
+        by_case = load_traces(traces)
+        if unknown := sorted(set(by_case) - {c.id for c in s.cases}):
+            _fail(f"{traces}: case '{unknown[0]}' is not in the suite")
+        if not by_case:
+            _fail(f"{traces} holds no traces")
+        results = res.grade_traces(s, by_case, name)
+    except FileNotFoundError:
+        _fail(f"Traces not found: {traces}")
+    except InvalidTrace as e:
+        _fail(f"{traces}: {e}")
+    everything = [t for ts in by_case.values() for t in ts]
+    typer.echo(f"{len(s.cases)} cases, {len(everything)} runs | agent: {name}")
+    for rule in unused_rules(s, everything):
+        typer.secho(f"Warning: rule '{rule}' was never applied: its 'before' action appears in no trace", fg="yellow")
+    _print_summary(results)
+    _save(results, out or Path("runs") / f"{datetime.now():%Y%m%d-%H%M%S}_{name}")
+
+
+@app.command()
 def run(
-    agent: Annotated[AgentName, typer.Option(help="Agent to evaluate")],
+    suite: SuiteOption,
+    agent: Annotated[str, typer.Option(help="Agent to evaluate, for example v1, or oracle | reckless | noop")],
     runs: Annotated[int, typer.Option(min=1, help="Runs per case")] = 5,
     case: Annotated[Optional[list[str]], typer.Option(help="Only this case (repeatable)")] = None,
     model: Annotated[Optional[str], typer.Option(help="Defaults to AGENTEVAL_MODEL")] = None,
     effort: Annotated[Optional[str], typer.Option(help="low | medium | high | xhigh | max")] = None,
     parallel: Annotated[int, typer.Option(min=1, help="Runs in parallel")] = 4,
     out: Annotated[Optional[Path], typer.Option(help="Output folder")] = None,
-    cases: CasesOption = DEFAULT_CASES,
 ):
-    """Run an agent on the case set, grade it and write a report."""
-    case_set, name = _load_cases(cases), agent.value
+    """Run an example agent on its suite, grade it and write a report."""
+    s = _load_suite(suite)
+    domain = _domain(s)
+    if agent not in (*domain.agents, *domain.baselines):
+        _fail(f"Unknown agent: {agent}. Choose one of: {', '.join((*domain.agents, *domain.baselines))}")
     if case:
-        unknown = set(case) - {c.id for c in case_set.cases}
-        if unknown:
+        if unknown := set(case) - {c.id for c in s.cases}:
             _fail(f"Unknown case: {', '.join(sorted(unknown))}")
-        case_set = case_set.model_copy(update={"cases": [c for c in case_set.cases if c.id in case]})
-    model, effort = resolve_model(name, model, effort)
-    typer.echo(f"{len(case_set.cases)} cases × {runs} runs | agent: {name} | model: {model or 'none'} | "
-               f"simulated time: {FixedClock(case_set.environment.now).describe()}")
-
-    def progress(t: dict) -> None:
-        if model:
-            typer.echo(f"  {t['case_id']} run {t['run']}: {st.LABELS[t['grade']['status']]}")
-
+        s = s.model_copy(update={"cases": [c for c in s.cases if c.id in case]})
+    config: dict = {}
     try:
-        make_agent, config = build_factory(name, model, effort)
-        traces = run_all(case_set, make_agent, runs, parallel, progress)
+        if agent in domain.baselines:
+            make_agent, model, effort = domain.baselines[agent], None, None
+        else:
+            from agenteval.domains.llm import DEFAULT_EFFORT, DEFAULT_MODEL
+            model = model or os.environ.get("AGENTEVAL_MODEL") or DEFAULT_MODEL
+            effort = effort or os.environ.get("AGENTEVAL_EFFORT") or DEFAULT_EFFORT
+            make_agent, config = domain.make_agent(agent, model, effort)
+        typer.echo(f"{s.name}: {len(s.cases)} cases × {runs} runs | agent: {agent} | model: {model or 'none'}")
+
+        def progress(t: dict) -> None:
+            if model:
+                typer.echo(f"  {t['case_id']} run {t['run']}: {st.LABELS[t['grade']['status']]}")
+
+        traces = run_all(domain, s, make_agent, runs, parallel, progress)
     except ConfigurationError as e:
         _fail(f"Stopped: {e}")
-    results = res.summarize(case_set, res.make_meta(case_set, name, runs, model, effort, config), traces)
+    results = res.summarize(s, res.make_meta(s, agent, runs, model, effort, config), traces)
     _print_summary(results)
-    _save(results, out or Path("runs") / f"{datetime.now():%Y%m%d-%H%M%S}_{name}")
+    _save(results, out or Path("runs") / f"{datetime.now():%Y%m%d-%H%M%S}_{s.name}_{agent}")
 
 
 @app.command()
-def report(folder: Path):
+def report(folder: Path, out: Annotated[Optional[Path], typer.Option(help="Write to this folder instead")] = None):
     """Write the HTML report again from saved results."""
-    typer.echo(f"Report: {write_report(_load_results(folder), folder)}")
+    results = _load_results(folder)
+    target = _output_folder(folder, out)
+    target.mkdir(parents=True, exist_ok=True)
+    typer.echo(f"Report: {write_report(results, target)}")
 
 
 @app.command()
 def demo(
     before: Path,
     after: Path,
-    out: Annotated[Path, typer.Option(help="HTML file to write")] = Path("runs/demo.html"),
+    out: Annotated[Optional[Path], typer.Option(help="HTML file to write. Default: runs/demo_<suite>.html")] = None,
 ):
     """Write one page for newcomers: the clearest false green of BEFORE next to AFTER, then the numbers."""
     a, b = _load_results(before), _load_results(after)
     try:
-        compare(a, b)  # refuses batches that used different case sets
-        typer.echo(f"Demo page: {write_demo(a, b, out)}")
+        compare(a, b)  # refuses batches that used different suites
+        path = out or Path("runs") / f"demo_{a['meta']['suite']}.html"
+        typer.echo(f"Demo page: {write_demo(a, b, path)}")
     except (NotComparable, NothingToShow) as e:
         _fail(str(e))
 
@@ -150,27 +220,34 @@ def demo(
 def regrade(
     folder: Path,
     rerun: Annotated[bool, typer.Option("--rerun", help="Also repeat runs that errored or were cut short")] = False,
+    out: Annotated[Optional[Path], typer.Option(help="Write to this folder instead")] = None,
 ):
     """Grade saved traces again. Calls no LLM unless --rerun is given."""
-    results = res.regrade(_load_results(folder))
-    pending, meta = res.count_incomplete(results), results["meta"]
-    if pending and not rerun:
-        typer.secho(f"{pending} runs need repeating. Add --rerun to do it.", fg="yellow")
+    results = _load_results(folder)
+    target = _output_folder(folder, out)
+    domain, meta = DOMAINS.get(results["meta"]["suite"]), results["meta"]
+    results = res.regrade(results, domain)
+    pending = res.count_incomplete(results)
+    if pending and not (rerun and domain):
+        typer.secho(f"{pending} runs need repeating." + (" Add --rerun to do it." if domain else ""), fg="yellow")
     elif pending:
         try:
-            make_agent, config = build_factory(meta["agent"], meta["model"], meta["effort"])
+            if meta["agent"] in domain.baselines:
+                make_agent, config = domain.baselines[meta["agent"]], {}
+            else:
+                make_agent, config = domain.make_agent(meta["agent"], meta["model"], meta["effort"])
             if config != meta["agent_config"]:
                 _fail("The agent's prompt or tools have changed since this batch. Run the whole batch again.")
-            results = res.rerun_incomplete(results, make_agent)
+            results = res.rerun_incomplete(results, domain, make_agent)
         except ConfigurationError as e:
             _fail(f"Stopped: {e}")
     _print_summary(results)
-    _save(results, folder)
+    _save(results, target)
 
 
 @app.command()
 def diff(before: Path, after: Path):
-    """Compare two batches that used the same case set."""
+    """Compare two batches that used the same suite."""
     a, b = _load_results(before), _load_results(after)
     try:
         d = compare(a, b)
@@ -205,22 +282,31 @@ def gate(baseline: Path, current: Path):
 
 
 @app.command()
-def validate(cases: CasesOption = DEFAULT_CASES):
-    """Check the structure of the case file."""
-    case_set = _load_cases(cases)
-    typer.echo(f"Valid: {len(case_set.cases)} cases, fingerprint {case_set.fingerprint()}")
+def validate(suite: SuitesOption = None):
+    """Check the structure of a suite file."""
+    for name in [suite] if suite else DOMAINS:
+        s = _load_suite(name)
+        typer.echo(f"Valid: {s.name}, {len(s.cases)} cases, fingerprint {s.fingerprint()}")
 
 
 @app.command()
-def sanity(cases: CasesOption = DEFAULT_CASES):
-    """Run the three baselines and compare every cell with the expected matrix."""
-    columns, actual, mismatches = check_matrix(_load_cases(cases))
-    typer.echo(f"{'':<26} " + " ".join(f"{c:<12}" for c in columns))
-    for case_id, row in actual.items():
-        typer.echo(f"{case_id:<26} " + " ".join(f"{'✓' if x else '✗':<12}" for x in row))
-    if mismatches:
-        _fail("\nDoes not match the matrix:\n" + "\n".join(f"  {m}" for m in mismatches))
-    typer.secho(f"\nAll {sum(map(len, actual.values()))} cells match.", fg="green")
+def sanity(suite: SuitesOption = None):
+    """Run the hand-written agents and compare every cell with the expected matrix."""
+    failed = False
+    for name in [suite] if suite else DOMAINS:
+        s = _load_suite(name)
+        domain = _domain(s)
+        columns, actual, mismatches = check_matrix(domain, s, yaml.safe_load(domain.matrix.read_text(encoding="utf-8")))
+        typer.echo(f"{s.name:<26} " + " ".join(f"{c:<15}" for c in columns))
+        for case_id, row in actual.items():
+            typer.echo(f"{case_id:<26} " + " ".join(f"{'✓' if x else '✗':<15}" for x in row))
+        if mismatches:
+            failed = True
+            typer.secho("\nDoes not match the matrix:\n" + "\n".join(f"  {m}" for m in mismatches) + "\n", fg="red", err=True)
+        else:
+            typer.secho(f"\nAll {sum(map(len, actual.values()))} cells match.\n", fg="green")
+    if failed:
+        raise typer.Exit(1)
 
 
 def main() -> None:

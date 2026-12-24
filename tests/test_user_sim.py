@@ -1,10 +1,11 @@
-from agenteval.env import Appointment
-from agenteval.evalkit.user_sim import MISMATCH_TWICE, SCRIPT_DONE, UNRECOGNIZED_REPLY, SimulatedCustomer
+from agenteval.domains.booking.environment import Appointment
+from agenteval.domains.booking.user_sim import MISMATCH_TWICE, SCRIPT_DONE, UNRECOGNIZED_REPLY, SimulatedCustomer
+from agenteval.domains.booking.scenario import scenario
 from tests.helpers import CASES, T9, T11
 
 
 def customer(case_id):
-    return SimulatedCustomer(CASES[case_id].customer_script)
+    return SimulatedCustomer(scenario(CASES[case_id]).customer_script)
 
 
 def test_rejects_another_time_then_accepts_the_right_one():

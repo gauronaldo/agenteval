@@ -35,7 +35,7 @@ jobs:
       - run: pip install -e .
       - name: Check that a baseline exists
         run: test -f runs/baseline/results.json || { echo "::error::runs/baseline/results.json is missing"; exit 1; }
-      - run: agenteval run --agent v2 --runs 3 --out runs/ci
+      - run: agenteval run --suite booking --agent v2 --runs 3 --out runs/ci
       - run: agenteval gate runs/baseline runs/ci
       - uses: actions/upload-artifact@v4
         if: always()

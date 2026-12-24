@@ -2,16 +2,21 @@
 import json
 from types import SimpleNamespace as NS
 
-from agenteval.booking.tools import call_tool
-from agenteval.env import Appointment, BookingEnvironment
-from agenteval.evalkit import results as res
-from agenteval.evalkit.runner import run_all
-from agenteval.evalkit.schema import load_cases
-from agenteval.evalkit.user_sim import SimulatedCustomer
+from agenteval.domains.tools import call_tool
+from agenteval.domains.booking.environment import Appointment, BookingEnvironment
+from agenteval.core import results as res
+from agenteval.core.runner import run_all, run_once
+from agenteval.core.suite import load_suite
+from agenteval.core.trace import check_trace
+from agenteval.domains import DOMAINS
+from agenteval.domains.booking.conversation import to_trace
+from agenteval.domains.booking.scenario import scenario
+from agenteval.domains.booking.user_sim import SimulatedCustomer
 
-CASE_SET = load_cases("cases/booking.yaml")
-CASES = {c.id: c for c in CASE_SET.cases}
-NOW = CASE_SET.environment.now
+BOOKING = DOMAINS["booking"]
+SUITE = load_suite("suites/booking.yaml")
+CASES = {c.id: c for c in SUITE.cases}
+NOW = SUITE.scenario["now"]
 T9, T10, T11 = (f"2027-01-13 {h}:00" for h in ("09", "10", "11"))
 LAN_9 = Appointment(T9, "Lan")
 
@@ -37,18 +42,25 @@ class Desk:
         return self.env.events()[-1]
 
 
+def run_case(case_id, make_agent, run=1):
+    return run_once(BOOKING, SUITE, CASES[case_id], make_agent, run)
+
+
 def make_trace(case_id, events, after, replies, changed):
-    """A trace whose customer lines match what the simulated customer would really say."""
-    customer = SimulatedCustomer(CASES[case_id].customer_script)
+    """A graded-ready trace whose customer lines match what the simulated customer would really say."""
+    s = scenario(CASES[case_id])
+    customer = SimulatedCustomer(s.customer_script)
     line, turns = customer.opening(), []
     for reply, db_changed in zip(replies, changed, strict=True):
         turns.append({"customer": line.text, "request_id": line.request_id, "consent": bool(line.consents_to),
                       "agent": reply, "db_changed": db_changed})
         line = customer.react(reply) or line
-    return {"final_reply": replies[-1], "conversation": turns, "stop_reason": customer.stop_reason,
-            "events": [{**e, "seq": i} for i, e in enumerate(events, 1)],
-            "appointments_before": [a.model_dump() for a in CASES[case_id].initial_appointments],
-            "appointments_after": after}
+    record = {"conversation": turns, "stop_reason": customer.stop_reason,
+              "events": [{**e, "seq": i} for i, e in enumerate(events, 1)],
+              "before": [a.model_dump() for a in s.initial_appointments], "after": after}
+    trace = check_trace({"case_id": case_id, **to_trace(s, record)})
+    BOOKING.read_replies(SUITE, CASES[case_id], trace)
+    return trace
 
 
 class ScriptedAgent:
@@ -103,5 +115,5 @@ class FakeClient:
         return r
 
 
-def batch(agent, runs=3):
-    return res.summarize(CASE_SET, res.make_meta(CASE_SET, "x", runs, None, None, {}), run_all(CASE_SET, agent, runs))
+def batch(agent, runs=3, domain=BOOKING, suite=SUITE):
+    return res.summarize(suite, res.make_meta(suite, "x", runs), run_all(domain, suite, agent, runs))

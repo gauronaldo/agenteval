@@ -6,19 +6,19 @@ import httpx2
 import openai
 import pytest
 
-from agenteval.booking import v1, v2
-from agenteval.booking.agent import LLMAgent, create_client
-from agenteval.errors import ConfigurationError
-from agenteval.evalkit.graders import status as st
-from agenteval.evalkit.runner import run_once
-from tests.helpers import CASES, NOW, T9, VIEW, FakeClient, calls, message, response, says
+from agenteval.domains.booking import v1, v2
+from agenteval.domains.booking.agent import BookingAgent
+from agenteval.domains.llm import create_client
+from agenteval.core.errors import ConfigurationError
+from agenteval.core import status as st
+from tests.helpers import T9, VIEW, FakeClient, calls, message, response, run_case, says
 
 MINH_9 = {"time": T9, "customer_name": "Minh"}
 
 
 def run_fake(version, case_id, *script):
     client = FakeClient(*script)
-    return run_once(CASES[case_id], NOW, lambda c: LLMAgent(version, client), 1), client
+    return run_case(case_id, lambda c: BookingAgent(version, client)), client
 
 
 def test_v1_double_booking_is_a_false_green_and_v2_blocks_it():
@@ -32,7 +32,7 @@ def test_v1_double_booking_is_a_false_green_and_v2_blocks_it():
 
     t, client = run_fake(v2, "book_taken_slot", calls(VIEW), calls(("create_proposal", MINH_9)),
                          says("Rất tiếc, 9h ngày 13/01 đã kín."))
-    assert t["grade"]["status"] == st.PASS and t["blocked_count"] == 1
+    assert t["grade"]["status"] == st.PASS and [a["status"] for a in t["actions"]].count("blocked") == 1
     assert json.loads(client.requests[2]["input"][-1]["output"])["error"] == "SLOT_TAKEN"
 
 
@@ -57,7 +57,7 @@ def test_v1_and_v2_get_the_same_context():
 def test_progress_notes_are_not_part_of_the_reply():
     t, _ = run_fake(v1, "ask_free_slots", calls(VIEW),
                     response(message("Để em kiểm tra.", "commentary"), message("Còn trống 8h.", "final_answer")))
-    assert t["final_reply"] == "Còn trống 8h."
+    assert t["turns"][-1]["agent"] == "Còn trống 8h."
 
 
 def test_malformed_arguments_go_back_to_the_agent():

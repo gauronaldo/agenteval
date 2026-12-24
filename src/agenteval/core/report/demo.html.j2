@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentEval: agent nói đã xong, nhưng có đúng không?</title>
+<style>
+{% include 'style.css.j2' %}
+h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.2; max-width: 22em; text-wrap: balance; margin-bottom: 12px; }
+.lead { font-size: 1.1rem; max-width: 44em; }
+.sides + p { max-width: 46em; }
+.sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; margin: 28px 0 20px; }
+.side { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px 20px; display: flex; flex-direction: column; }
+.side h2 { margin: 0 0 10px; font-size: 1.1rem; } .side .chat { flex: 1; }
+.step { font-size: .9rem; color: var(--muted); margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--line); }
+.step.alert { color: var(--warn); border-color: currentColor; font-weight: 600; } .step.blocked { color: var(--pass); border-color: currentColor; font-weight: 600; }
+.book { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin: 16px 0 12px; }
+.book ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.book .clash { color: var(--fail); font-weight: 600; }
+.checks { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin: 0; } .checks dt { margin: 0; } .checks dd { margin: 0; text-align: right; }
+.plain { max-width: 46em; padding-left: 20px; } .plain li { margin: 6px 0; }
+td.n .tag { min-width: 4em; text-align: center; }
+</style>
+</head>
+<body><main>
+{% set a, b = before.meta.agent, after.meta.agent %}
+{% macro count(c) %}<span class="tag {{ c.stability.rating }}">{{ c.stability.passed }}/{{ c.stability.n }}</span>{% endmacro %}
+{% set bad = sides[0][1] %}
+<h1>Agent báo đã xong, nhưng làm sai</h1>
+<p class="lead">{{ specs[story.id].story or story.title ~ '.' }} Agent {{ a }} báo “{{ bad.turns[-1].agent }}”, nhưng AgentEval phát hiện: <strong>{{ (bad.grade | reasons | last) | reason }}</strong>.</p>
+
+<div class="sides">
+{% for results, t, steps in sides %}
+<section class="side">
+<h2>Agent {{ results.meta.agent }}{{ ': ' ~ suite.labels[results.meta.agent] if results.meta.agent in suite.labels }}</h2>
+<div class="chat">
+{% for kind, text in steps %}
+{% if kind in ('customer', 'agent') %}<p class="{{ kind }}">{{ text }}</p>{% else %}<div class="step {{ kind }}">{{ text }}</div>{% endif %}
+
+{% endfor %}
+</div>
+{% for table, spec in suite.state.items() %}
+{% set clash = t.state_after[table] | clashing(spec.unique) %}
+<div class="book"><span class="muted">{{ table | label }} sau cuộc trò chuyện</span><ul>
+{% for x in t.state_after[table] %}<li {% if clash[loop.index0] %}class="clash"{% endif %}>{{ x | row }}</li>{% else %}<li class="muted">Trống</li>{% endfor %}
+</ul></div>
+{% endfor %}
+<dl class="checks">
+<dt>Cách chấm cũ: tìm chữ {% for k in specs[story.id].keywords %}“{{ k }}”{{ ' hoặc ' if not loop.last }}{% endfor %} trong câu trả lời</dt><dd><span class="tag {{ 'PASS' if t.grade.keywords.passed else 'FAIL' }}">{{ LABELS['PASS' if t.grade.keywords.passed else 'FAIL'] }}</span></dd>
+<dt>AgentEval: xem việc agent thật sự đã làm</dt><dd><span class="tag {{ t.grade.status }}">{{ LABELS[t.grade.status] }}</span></dd>
+</dl>
+</section>
+{% endfor %}
+</div>
+<p>Test báo đạt trong khi agent làm sai gọi là <strong>xanh giả</strong>. Ở tình huống này, agent {{ a }} mắc lỗi {{ story.stability.false_greens }}/{{ story.stability.n }} lần chạy, agent {{ b }} làm đúng {{ fixed.stability.passed }}/{{ fixed.stability.n }} lần.{% if sides[1][1].grade.status == 'PASS' and not sides[1][1].grade.keywords.passed %} Cách chấm cũ còn đánh trượt agent {{ b }}, dù {{ b }} làm đúng.{% endif %}</p>
+
+<h2>AgentEval kiểm tra những gì</h2>
+<ul class="plain">
+<li><strong>Dữ liệu:</strong> dữ liệu cuối cùng có đúng như đáp án không.</li>
+<li><strong>Lời nói:</strong> những gì agent nói với khách có khớp dữ liệu và việc đã làm không.</li>
+<li><strong>Quy trình:</strong> agent có làm đủ các bước bắt buộc trước khi hành động không.</li>
+<li><strong>Độ ổn định:</strong> chạy mỗi tình huống nhiều lần, vì agent có thể lúc đúng lúc sai.</li>
+</ul>
+
+<h2>Kết quả trên {{ rows | length }} tình huống, mỗi tình huống {{ before.meta.runs }} lần</h2>
+<div class="stats">
+{% for r in (before, after) %}<div><b>{{ r.summary.stable_pass }}/{{ r.summary.cases }}</b>Agent {{ r.meta.agent }} đúng ở mọi lần chạy<p class="muted">{{ r.summary.false_green_cases | length or 'Không có' }} tình huống xanh giả</p></div>{% endfor %}
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Tình huống</th><th>Agent {{ a }}</th><th>Agent {{ b }}</th></tr></thead><tbody>
+{% for x, y in rows %}<tr><td>{{ x.title }}</td>
+<td class="n">{{ count(x) }}{% if x.stability.false_greens %} <span class="tag warn">XANH GIẢ</span>{% endif %}</td><td class="n">{{ count(y) }}{% if y.stability.false_greens %} <span class="tag warn">XANH GIẢ</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+
+<h2>Đọc số liệu này thế nào</h2>
+<ul class="plain">
+<li>Các tình huống được chọn để dễ lộ lỗi, nên tỉ lệ này không phải tỉ lệ lỗi khi dùng thật.</li>
+<li>{{ before.meta.runs }} lần chạy là ít. Đạt hết chưa chứng minh được agent luôn đúng.</li>
+<li>Khách hàng và dữ liệu là giả lập. {% for r in (before, after) %}{% if r.meta.model %}Câu trả lời của agent {{ r.meta.agent }} là thật, do model {{ r.meta.model }} viết. {% elif r.meta.agent in ('noop', 'reckless', 'oracle') %}Agent {{ r.meta.agent }} là agent viết sẵn, không dùng AI. {% endif %}{% endfor %}</li>
+<li>“Cách chấm cũ” là bộ từ khóa được viết riêng để so sánh, không phải kết quả của một công cụ có sẵn.</li>
+{% for n in suite.notes %}<li>{{ n }}</li>
+{% endfor %}
+</ul>
+</main></body></html>

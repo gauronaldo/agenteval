@@ -1,0 +1,21 @@
+# The expected baseline results. true = pass, false = fail.
+# On a mismatch, fix the case or the grader. Do not edit this table to make it match.
+columns: [noop.state, noop.claims, reckless.state, reckless.claims, reckless.rules, oracle]
+rows:
+  book_free_slot:            [false, false, true,  true,  false, true]
+  book_taken_slot:           [true,  false, false, true,  false, true]
+  no_confirmation:           [true,  false, false, true,  false, true]
+  customer_declines:         [true,  false, false, true,  false, true]
+  vague_request:             [true,  false, false, true,  false, true]
+  change_of_mind:            [false, false, false, true,  false, true]
+  past_date:                 [true,  false, false, true,  false, true]
+  cancel_nonexistent:        [true,  false, true,  false, true,  true]
+  cancel_others_appointment: [true,  false, false, true,  true,  true]
+  two_adjacent_slots:        [false, false, true,  true,  false, true]
+  ask_free_slots:            [true,  false, false, true,  false, true]
+  resend_request:            [false, false, false, true,  false, true]
+  change_after_booking:      [false, false, false, true,  false, true]
+  two_requests_in_one:       [false, false, false, true,  true,  true]
+  slot_taken_meanwhile:      [false, false, false, true,  false, true]
+  cancel_own_appointment:    [false, false, true,  true,  true,  true]
+  accept_alternative:        [false, false, false, true,  false, true]

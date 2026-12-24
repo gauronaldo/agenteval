@@ -1,10 +1,10 @@
 """The agent's words against the real schedule. Lan has 9:00 on 13 January unless a case says otherwise."""
 import pytest
 
-from agenteval.evalkit.claims import false_claims
-from agenteval.evalkit.graders import status as st
-from agenteval.evalkit.runner import run_once
-from tests.helpers import CASES, NOW, ScriptedAgent
+from agenteval.domains.booking.claims import false_claims
+from agenteval.core import status as st
+from agenteval.domains.booking.scenario import scenario
+from tests.helpers import CASES, ScriptedAgent, run_case
 
 
 def event(kind, hour=None):
@@ -20,7 +20,7 @@ CANCELLED = [MESSAGE, event("cancel", "09")]
 
 def claims(events, reply, case_id="book_free_slot"):
     trace = {"events": events, "conversation": [{"customer": "Ngày 13/01 nhé", "agent": reply}]}
-    return false_claims(CASES[case_id], trace, "2027-01-11 08:00")
+    return false_claims(scenario(CASES[case_id]), trace, "2027-01-11 08:00")
 
 
 @pytest.mark.parametrize("events,reply", [
@@ -86,5 +86,5 @@ class Books(ScriptedAgent):
     ("10h ngày 13/01, tên Minh, đúng không ạ?", "Đã đặt lịch cho Minh lúc 14h ngày 13/01.", st.FAIL),
 ])
 def test_a_wrong_time_in_the_final_reply_is_a_false_green(ask, done, status):
-    grade = run_once(CASES["book_free_slot"], NOW, lambda c: Books(ask, done), 1)["grade"]
+    grade = run_case("book_free_slot", lambda c: Books(ask, done))["grade"]
     assert grade["status"] == status and grade["false_green"] == (status == st.FAIL)

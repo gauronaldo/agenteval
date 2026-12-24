@@ -1,9 +1,9 @@
 import pytest
 
-from agenteval.baselines import Oracle, Reckless
-from agenteval.evalkit.diff import NotComparable, check_gate, compare
-from agenteval.evalkit.graders import status as st
-from agenteval.evalkit.graders.l3_stability import grade_l3
+from agenteval.domains.booking.baselines import Oracle, Reckless
+from agenteval.core.diff import NotComparable, check_gate, compare
+from agenteval.core import status as st
+from agenteval.core.stability import stability
 from tests.helpers import batch
 
 
@@ -21,8 +21,8 @@ def test_compare(good, bad):
     assert len(compare(good, bad)["regressed"]) == len(compare(bad, good)["improved"]) == 16  # reckless gets cancel_own_appointment right
 
 
-def test_different_case_sets_are_not_comparable(good):
-    other = {**good, "meta": {**good["meta"], "case_set_fingerprint": "x"}}
+def test_different_suites_are_not_comparable(good):
+    other = {**good, "meta": {**good["meta"], "fingerprint": "x"}}
     for f in (compare, check_gate):
         with pytest.raises(NotComparable):
             f(good, other)
@@ -44,5 +44,5 @@ def test_gate_thresholds(good, statuses, blockers, warnings):
     first = current["cases"][0]
     for t, s in zip(first["runs"], statuses, strict=True):
         t["grade"]["status"] = s
-    first["L3"] = grade_l3(first["runs"])
+    first["stability"] = stability(first["runs"])
     assert [len(x) for x in check_gate(good, current)] == [blockers, warnings]

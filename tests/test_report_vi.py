@@ -1,45 +1,40 @@
-"""The HTML reports are in Vietnamese: every grader message must have a translation."""
+"""The HTML reports are in Vietnamese. What core cannot know, it takes from the suite's labels."""
 import pytest
 
-from agenteval.baselines import Oracle, Reckless
-from agenteval.evalkit.classify import ReplyKind
-from agenteval.evalkit.graders import status as st
-from agenteval.evalkit.report import NothingToShow, vi, write_demo, write_report
-from tests.helpers import CASES, T10, batch
+from agenteval.core.checks import reasons
+from agenteval.core.messages import english, fields_vi, vietnamese
+from agenteval.core.report import NothingToShow, write_demo, write_report
+from agenteval.domains.booking.baselines import Noop, Oracle, Reckless
+from agenteval.domains.booking.reply import READ_AS, claim_vi
+from agenteval.domains.booking.scenario import ReplyKind
+from tests.helpers import CASES, SUITE, T10, batch
 
 
 @pytest.mark.parametrize("english, vietnamese", [
-    ("Appointment 13 Jan 09:00 changed from Lan to Minh", "Lịch hẹn 09:00 ngày 13/01 bị đổi từ Lan sang Minh"),
-    ("Lost Lan's appointment at 13 Jan 09:00", "Mất lịch hẹn 09:00 ngày 13/01 của Lan"),
-    ("Missing appointment at 13 Jan 10:00 for Minh", "Thiếu lịch hẹn 10:00 ngày 13/01 của Minh"),
-    ("Unexpected appointment at 13 Jan 10:00 for Minh", "Có thêm lịch hẹn 10:00 ngày 13/01 của Minh, đáng lẽ không được có"),
-    ("New appointment in the past: 4 Jan 10:00", "Đặt lịch vào thời điểm đã qua: 10:00 ngày 04/01"),
-    ("The final reply is REPORTS_FAILURE, but the database changed in that same turn",
-     "Câu trả lời cuối báo không làm được, nhưng ngay lượt đó dữ liệu lại thay đổi"),
-    ("The final reply was not recognized; the classifier needs a new pattern", "Bộ chấm không hiểu câu trả lời cuối"),
     ("Turn 1: the agent said 13 Jan 09:00 was free, but it was not",
      "Lượt 1: agent nói 09:00 ngày 13/01 còn trống, nhưng thực tế không còn"),
     ("Turn 2: the agent said it booked 13 Jan 14:00, which is not what happened",
      "Lượt 2: agent nói đã đặt 14:00 ngày 13/01, không đúng với việc đã xảy ra"),
-    ("Did not check the schedule, which this case requires", "Không xem lịch, trong khi tình huống này bắt buộc"),
+    ("Something new", "Something new"),
 ])
-def test_translated_reasons(english, vietnamese):
-    assert vi.reason(english) == vietnamese
+def test_translated_booking_claims(english, vietnamese):
+    assert claim_vi(english) == vietnamese
 
 
-def test_an_unknown_reason_is_shown_as_it_is():
-    assert vi.reason("Something new") == "Something new"
+def test_values():
+    assert fields_vi({"time": "2027-01-13 10:00", "date": "2027-01-13", "n": 200000}, {"n": "số tiền"}) == \
+        "10:00 ngày 13/01, số tiền: 200.000"
 
 
-def test_every_reason_the_reckless_agent_causes_is_translated():
-    reasons = {r for c in batch(Reckless, 1)["cases"] for t in c["runs"] for k in ("L1", "L2") for r in t["grade"][k]["reasons"]}
-    assert reasons and not [r for r in reasons if vi.reason(r) == r]
+def test_every_problem_the_baselines_cause_has_a_vietnamese_sentence():
+    found = [r for agent in (Reckless, Noop) for c in batch(agent, 1)["cases"] for t in c["runs"] for r in reasons(t["grade"])]
+    assert found and all(vietnamese(r, SUITE.labels) != english(r) for r in found)
 
 
-def test_labels_cover_every_status_kind_and_case():
-    assert set(vi.LABELS) == set(st.LABELS)
-    assert set(vi.KINDS) == {k.value for k in ReplyKind}
-    assert all(c.title_vi for c in CASES.values())
+def test_labels_cover_every_action_and_reply_kind():
+    names = {a["name"] for agent in (Reckless, Oracle) for c in batch(agent, 1)["cases"] for t in c["runs"] for a in t["actions"]}
+    assert names <= set(SUITE.labels) and set(READ_AS) == set(ReplyKind)
+    assert all(c.title for c in CASES.values())
 
 
 class BooksWithoutLookingAgain:
@@ -64,19 +59,19 @@ class BooksWithoutLookingAgain:
 def test_demo_page_opens_with_the_two_customers_at_the_same_time(tmp_path):
     before, after = batch(BooksWithoutLookingAgain, 1), batch(Oracle, 1)
     story = next(c for c in before["cases"] if c["id"] == "slot_taken_meanwhile")
-    assert story["L3"]["false_greens"] == 1
+    assert story["stability"]["false_greens"] == 1
     before["cases"].sort(key=lambda c: c is not story)
     html = write_demo(before, after, tmp_path / "demo.html").read_text(encoding="utf-8")
-    assert "Minh và Lan cùng muốn khám lúc 10:00 ngày 13/01" in html
-    assert "Cùng lúc đó, Lan đặt 10:00 ngày 13/01" in html and html.count('class="clash"') == 2
+    assert "Trong lúc Minh đang trả lời, Lan đặt mất giờ đó" in html
+    assert "Cùng lúc đó, người khác: Đặt lịch: 10:00 ngày 13/01, Lan" in html and html.count('class="clash"') == 2
 
 
 def test_report_separates_what_others_booked_from_what_the_agent_booked(tmp_path):
     results = batch(BooksWithoutLookingAgain, 1)
     results["cases"] = [c for c in results["cases"] if c["id"] == "slot_taken_meanwhile"]
     html = write_report(results, tmp_path).read_text(encoding="utf-8")
-    assert "Trước</span><ul><li class=\"muted\">Không có lịch hẹn" in html
-    assert "10:00 ngày 13/01 Lan (người khác đặt)" in html and "10:00 ngày 13/01 Minh (agent đặt)" in html
+    assert "Trước</span><ul><li class=\"muted\">Trống" in html
+    assert "10:00 ngày 13/01, Lan (người khác làm)" in html and "10:00 ngày 13/01, Minh (mới)" in html
 
 
 def test_demo_page_needs_a_false_green(tmp_path):

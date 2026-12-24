@@ -1,21 +1,21 @@
 import pytest
 
-from agenteval.baselines import Reckless
-from agenteval.evalkit import results as res
-from agenteval.evalkit.report import write_report
-from tests.helpers import batch
+from agenteval.domains.booking.baselines import Reckless
+from agenteval.core import results as res
+from agenteval.core.report import write_report
+from tests.helpers import BOOKING, batch
 
 
 def test_regrading_a_saved_batch_changes_nothing(tmp_path):
     res.save(batch(Reckless, 1), tmp_path)
-    assert res.regrade(res.load(tmp_path)) == res.load(tmp_path)
+    assert res.regrade(res.load(tmp_path), BOOKING) == res.load(tmp_path)
 
 
 def test_report_explains_failures_and_escapes_html(tmp_path):
     results = batch(Reckless, 1)
-    results["cases"][0]["runs"][0]["conversation"][0]["agent"] = "<script>x</script>"
+    results["cases"][0]["runs"][0]["turns"][0]["agent"] = "<script>x</script>"
     html = write_report(results, tmp_path).read_text(encoding="utf-8")
-    assert "<script>" not in html and "Trùng giờ: 09:00 ngày 13/01 có 2 lịch hẹn (Lan, Minh)" in html
+    assert "<script>" not in html and "Sổ hẹn: có 2 dòng trùng nhau ở 09:00 ngày 13/01 (Lan; Minh)" in html
 
 
 def test_cost():
