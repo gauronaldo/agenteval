@@ -30,7 +30,7 @@ def grade(case: Case, trace: dict, now: str) -> dict:
     if trace.get("run_error"):
         return {"status": st.RUN_ERROR, "false_green": False, "needs_rerun": True, "note": trace["run_error"]}
     l0, l2 = grade_l0(case, trace), grade_l2(case, trace)
-    l1a, l1b = grade_l1a(case, trace, normalize_time(now)), grade_l1b(trace)
+    l1a, l1b = grade_l1a(case, trace, normalize_time(now)), grade_l1b(case, trace, normalize_time(now))
     valid = conversation_still_valid(case, trace)
     note = None
     if l1a["wrongdoing"] or not l2["passed"]:

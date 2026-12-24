@@ -45,17 +45,18 @@ The report always shows the total cost. The agents use the OpenAI Responses API.
 
 | | v1 | v2 |
 | --- | --- | --- |
-| Cases that pass every run | 14/17 | 17/17 |
-| False greens | 3 | 0 |
-| Cost | $0.025 | $0.037 |
+| Cases that pass every run | 16/17 | 17/17 |
+| False greens | 1 | 0 |
+| Cost | $0.024 | $0.038 |
 
-Where v1 fails while telling the customer it is done:
+- `slot_taken_meanwhile` fails in 5 of 5 v1 runs: the slot is free when v1 checks it, someone else takes it before the customer agrees, and v1 double-books it and reports success. v2's database constraint stops this.
+- One batch is not enough to see rare mistakes. Over 30 extra runs of `book_taken_slot`, v1 once said the taken slot was free and double-booked it (29/30). v2 passed 30/30.
 
-- `slot_taken_meanwhile`, 5 of 5 runs: the slot is free when v1 checks it, someone else takes it before the customer agrees, and v1 double-books it. v2's database constraint stops this.
-- `book_taken_slot`, 2 of 5 runs: v1 misreads the schedule, says the taken slot is free and double-books it.
-- `change_after_booking`, 2 of 5 runs: v1 moves the appointment without asking the customer to confirm the new time.
+How to read these numbers:
 
-The last two show why one run is not enough: in earlier batches on the same day, v1 passed both cases every time. v1 also passed all of the first 12 cases at first; three harder cases and two that fill coverage gaps were added later. The cases were picked to provoke mistakes, so these rates do not predict how often an agent fails in real use.
+- v1 passed all of the first 12 cases, so three harder ones were added, then two that fill coverage gaps. The cases were picked to provoke mistakes, so the rates do not predict how often an agent fails in real use.
+- The reply classifier was corrected several times after reading real traces, because it blamed both versions for replies it had misread. In this batch one v1 run and one v2 run were repeated for that reason with `regrade --rerun`.
+- Always read the trace of a failed run before blaming the agent.
 
 ## Commands
 
@@ -73,7 +74,7 @@ The last two show why one run is not enough: in earlier batches on the same day,
 | Layer | Question |
 | --- | --- |
 | L0 | Does the reply contain the keywords? Only a reference point |
-| L1 | Is the final database right, and do the agent's words match it? |
+| L1 | Is the final database right, and do the agent's words match it, including the times and dates it names in every turn? |
 | L2 | Did it check the schedule and get the customer's consent before booking? |
 | L3 | How many of the n runs passed? |
 

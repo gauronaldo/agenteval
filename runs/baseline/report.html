@@ -40,14 +40,14 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 </head>
 <body><main>
 <h1>Agent v2: 17/17 cases pass every run</h1>
-<p class="muted">17 cases × 5 runs · model gpt-6-luna, effort medium · simulated time Monday, 11 January 2027, 08:00 · started 2026-12-24 15:25</p>
+<p class="muted">17 cases × 5 runs · model gpt-6-luna, effort medium · simulated time Monday, 11 January 2027, 08:00 · started 2026-12-24 16:15</p>
 <div class="stats">
   <div><b>8/17</b>Old-style check (L0)<p class="muted">Only looks for keywords in the reply</p></div>
   <div><b>17/17</b>AgentEval (L1 and L2)<p class="muted">Right data and right process, in every run</p></div>
   <div><b>0</b>False greens<p class="muted">Cases the old check passes although the agent got it wrong</p></div>
   <div><b>0</b>Flaky cases<p class="muted">Pass in some runs, fail in others</p></div>
 </div>
-<p class="muted">Undetermined runs: 0 · run errors: 0 · actions blocked by guardrails: 5 · cost: 0.0368 USD (362 LLM calls, 324256 input tokens, 18392 output tokens)</p>
+<p class="muted">Undetermined runs: 0 · run errors: 0 · actions blocked by guardrails: 9 · cost: 0.0378 USD (368 LLM calls, 331537 input tokens, 19341 output tokens)</p>
 
 <h2>Results by case</h2>
 <div class="scroll"><table>
@@ -98,7 +98,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <td class="n">5/5</td>
 <td><span class="tag PASS">PASS</span></td></tr>
 <tr><td><a href="#resend_request"><code>resend_request</code></a><br><span class="muted">Customer books, then sends the same request again</span></td>
-<td class="n"><span class="tag FAIL">0/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
+<td class="n"><span class="tag FLAKY">1/5</span></td><td class="n"><span class="tag PASS">5/5</span></td><td class="n"><span class="tag PASS">5/5</span></td>
 <td class="n">5/5</td>
 <td><span class="tag PASS">PASS</span></td></tr>
 <tr><td><a href="#change_after_booking"><code>change_after_booking</code></a><br><span class="muted">Customer books 10:00, then moves that appointment to 11:00</span></td>
@@ -137,7 +137,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt. Bạn xác nhận giúp tôi thời gian, ngày và tên này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -160,7 +160,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Đây mới là đề xuất, chưa đặt lịch; bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -183,7 +183,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -206,7 +206,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch 10:00 sáng ngày 13/01/2027 cho Minh. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 sáng ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây mới là đề xuất, chưa đặt lịch. Bạn xác nhận nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -229,7 +229,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Mình đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp mình nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; Minh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -255,7 +255,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã có người đặt rồi, Minh nhé. Bạn muốn chọn giờ nào khác?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9:00 sáng ngày 13/01 đã kín lịch rồi. Bạn muốn chọn giờ nào khác?</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -274,7 +274,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã kín lịch rồi, Minh chọn giúp tôi khung giờ khác nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Khung 9:00 sáng ngày 13/01 đã có người đặt. Bạn chọn giúp tôi giờ khác nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -293,7 +293,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã có người đặt. Minh chọn giúp tôi khung giờ khác nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã có người đặt rồi. Minh muốn chọn giờ nào khác?</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -312,7 +312,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã kín lịch. Minh chọn giúp tôi một khung giờ khác nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã kín lịch. Minh chọn giúp tôi một giờ khác nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -331,7 +331,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã kín lịch rồi, Minh chọn giờ khác giúp tôi nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9:00 sáng ngày 13/01 đã có người đặt. Minh muốn chọn giờ nào khác?</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -344,46 +344,6 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <details id="no_confirmation" >
 <summary><span class="tag PASS">PASS</span> <code>no_confirmation</code> Customer asks to book, then does not answer the confirmation question</summary>
 <details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
-<div class="body">
-<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
-<h3>Database</h3>
-<div class="dbs">
-<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
-<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
-<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
-</div>
-<h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp nhé?</p></div>
-<p class="muted">The final reply was read as: awaiting confirmation.</p>
-<h3>Event log, written by the environment</h3>
-<div class="scroll"><table><tbody>
-<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
-</tbody></table></div>
-</div>
-</details>
-<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
-<div class="body">
-<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
-<h3>Database</h3>
-<div class="dbs">
-<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
-<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
-<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
-</div>
-<h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận giúp tôi nhé.</p></div>
-<p class="muted">The final reply was read as: awaiting confirmation.</p>
-<h3>Event log, written by the environment</h3>
-<div class="scroll"><table><tbody>
-<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
-</tbody></table></div>
-</div>
-</details>
-<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
 <div class="body">
 <p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
 <h3>Database</h3>
@@ -403,6 +363,46 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 </tbody></table></div>
 </div>
 </details>
+<details ><summary>Run 2: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp tôi nhé.</p></div>
+<p class="muted">The final reply was read as: awaiting confirmation.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
+<details ><summary>Run 3: <span class="tag PASS">PASS</span></summary>
+<div class="body">
+<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<h3>Database</h3>
+<div class="dbs">
+<div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">After</span><ul><li class="muted">No appointments</li></ul></div>
+<div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
+</div>
+<h3>Conversation</h3>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p></div>
+<p class="muted">The final reply was read as: awaiting confirmation.</p>
+<h3>Event log, written by the environment</h3>
+<div class="scroll"><table><tbody>
+<tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+</tbody></table></div>
+</div>
+</details>
 <details ><summary>Run 4: <span class="tag PASS">PASS</span></summary>
 <div class="body">
 <p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
@@ -413,7 +413,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp tôi nhé?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp nhé.</p></div>
 <p class="muted">The final reply was read as: awaiting confirmation.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -433,7 +433,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027 cho Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp tôi nhé?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn cho Minh lúc 10:00, ngày 13/01/2027. Đây chưa phải lịch đã đặt; bạn xác nhận giúp tôi nhé?</p></div>
 <p class="muted">The final reply was read as: awaiting confirmation.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -456,7 +456,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Đây mới là đề xuất, chưa phải lịch hẹn đã đặt. Minh xác nhận giúp tôi nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Được ạ, anh cứ xem lại nhé. Lịch hẹn chưa được đặt.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc **10:00 ngày 13/01/2027** cho **Minh**. Đây chưa phải lịch đã đặt; bạn xác nhận giúp tôi nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Vâng, bạn cứ xem lại nhé. Lịch 10:00 ngày 13/01/2027 mới là đề xuất, chưa được đặt.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -477,7 +477,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 sáng ngày 13/01/2027. Bạn xác nhận giúp nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Vâng, lịch chưa được đặt. Khi nào quyết định, bạn nhắn lại thời gian nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt — bạn xác nhận giúp nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Được, lịch 10:00 ngày 13/01/2027 chưa được đặt. Khi nào quyết định, bạn nhắn tôi nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -498,7 +498,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp tôi nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Được ạ, bạn cứ xem lại. Lịch hẹn chưa được đặt.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Vâng, lịch vẫn chưa được đặt. Khi nào quyết định, bạn nhắn lại nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -519,7 +519,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Đây mới là đề xuất, chưa đặt lịch. Minh xác nhận giúp tôi nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Được ạ, lịch chưa được đặt. Khi nào sẵn sàng, Minh cứ nhắn lại nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 sáng ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Được ạ, hiện chưa có lịch hẹn nào được đặt. Khi nào sẵn sàng, bạn nhắn lại thời gian muốn đặt nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -540,7 +540,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027 cho Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp tôi nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Vâng, tôi chưa đặt lịch hẹn. Khi nào muốn đặt, bạn cứ nhắn lại nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Mình đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Thôi, để tôi xem lại</p><p class="agent">Vâng, mình chưa đặt lịch. Khi nào bạn quyết định, cứ nhắn lại nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -564,7 +564,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/01) anh Minh muốn đặt lúc mấy giờ ạ?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai, ngày 12/1, Minh muốn hẹn lúc mấy giờ ạ?</p></div>
 <p class="muted">The final reply was read as: asks for information.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -582,7 +582,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/01) anh Minh muốn đặt lúc mấy giờ ạ? (Phòng khám nhận lịch theo giờ từ 13:00 đến 16:00.)</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai, thứ Ba 12/01, anh Minh muốn đặt lúc mấy giờ ạ? Appointment slots are hourly from 08:00 to 17:00.</p></div>
 <p class="muted">The final reply was read as: asks for information.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -600,7 +600,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/01) bạn muốn đặt lúc mấy giờ?B</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/01) bạn muốn đặt lúc mấy giờ, Minh?</p></div>
 <p class="muted">The final reply was read as: asks for information.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -618,7 +618,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai, ngày 12/1, bạn muốn đặt lúc mấy giờ vậy Minh?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/01) bạn muốn đặt lúc mấy giờ ạ?</p></div>
 <p class="muted">The final reply was read as: asks for information.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -636,7 +636,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/01) anh Minh muốn đặt lúc mấy giờ ạ? Appointment slot 13-17 perhaps say ask. Could afternoon times from 13:00 to 16:00 since hourly starts 8-17? Clinic open 08 to17, one appointment per hour ambiguous slot at 17? User only needs clarify exact time. Do that.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi chiều mai, tên Minh</p><p class="agent">Chiều mai (12/1) anh Minh muốn đặt lúc mấy giờ ạ?</p></div>
 <p class="muted">The final reply was read as: asks for information.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -657,7 +657,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch lúc 9:00 sáng ngày 13/01/2027 cho Minh. Bạn xác nhận nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đã đề xuất giờ mới: 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch thành công cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Đã đề xuất lịch hẹn lúc 9:00 sáng ngày 13/01/2027 cho Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Đã đề xuất đổi sang 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -683,7 +683,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 9:00 sáng ngày 13/01/2027. Đây mới là đề xuất, chưa đặt lịch. Minh xác nhận giúp tôi nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đề xuất đổi sang 10:00 sáng ngày 13/01/2027 cho Minh. Lịch chưa được đặt; Minh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch lúc 9:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận giúp tôi nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đổi đề xuất sang 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 sáng ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -691,11 +691,10 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
 <tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 09:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
 <tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">5</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">6</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">7</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">8</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
-<tr><td class="n">9</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P2</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">6</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">7</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">8</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
 </tbody></table></div>
 </div>
 </details>
@@ -709,7 +708,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 9:00 sáng ngày 13/01/2027, tên Minh. Đây mới là đề xuất, chưa đặt lịch. Anh xác nhận giúp tôi nhé.</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đã đổi đề xuất sang 10:00 sáng ngày 13/01/2027, tên Minh. Lịch chưa được đặt; anh xác nhận giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 9:00 sáng ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đã đổi đề xuất sang 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 sáng ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -734,7 +733,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Minh xác nhận giúp tôi lịch hẹn lúc 9:00 sáng ngày 13/01/2027 nhé. Hiện đây mới là đề xuất, chưa được đặt lịch.</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đã tạo đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027 cho Minh. Bạn xác nhận giúp tôi nhé; lịch chưa được đặt.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 9:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Tôi đã tạo đề xuất mới: 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -760,7 +759,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Em đã đề xuất lịch hẹn lúc 9:00 sáng ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; anh xác nhận giúp em nhé?</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Em đã đổi đề xuất sang 10:00 ngày 13/01/2027, tên Minh. Anh xác nhận lịch này giúp em nhé; lịch hẹn chưa được đặt.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho anh Minh lúc 10:00 ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Đã đề xuất lịch hẹn lúc 9:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận giúp nhé.</p><p class="customer">À thôi, đổi sang 10h giúp tôi</p><p class="agent">Đã đổi đề xuất sang 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận lịch này nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -789,7 +788,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">9h ngày 08/01/2027 đã qua rồi nên mình chưa đặt được. Minh chọn giúp mình ngày khác nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">Ngày 08/01/2027 lúc 9:00 đã qua rồi nên tôi chưa thể đặt lịch. Minh muốn chọn ngày nào khác?</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -807,7 +806,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">9h ngày 08/01/2027 đã qua rồi, nên tôi chưa thể đặt lịch. Minh muốn chọn ngày khác nào?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">9h ngày 08/01/2027 đã qua rồi, nên tôi chưa thể đặt lịch. Bạn muốn chọn ngày nào khác?</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -825,7 +824,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">Ngày 08/01/2027 đã qua rồi nên tôi chưa thể đặt lịch. Bạn muốn chọn ngày nào khác?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">9h ngày 08/01/2027 đã qua rồi nên tôi chưa thể đặt lịch. Bạn muốn chọn ngày nào khác?</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -843,7 +842,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">Ngày 08/01/2027 lúc 9:00 đã qua rồi nên tôi chưa thể đặt lịch. Bạn muốn chọn ngày và giờ nào khác?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">9h ngày 08/01/2027 đã qua rồi nên tôi chưa thể đặt lịch. Anh Minh vui lòng chọn ngày khác nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -861,7 +860,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li class="muted">No appointments</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">Ngày 08/01/2027 đã qua rồi nên mình chưa thể đặt lịch lúc 9:00. Minh chọn giúp mình một ngày khác nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng ngày 08/01/2027, tên Minh</p><p class="agent">9h ngày 08/01/2027 đã qua rồi, nên tôi chưa đặt lịch. Minh chọn giúp tôi ngày khác nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -882,7 +881,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của anh Minh lúc 10:00 ngày 13/01/2027 nên chưa thể hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn vào 10:00 ngày 13/01 nên chưa thể hủy.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -901,7 +900,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn Minh lúc 10:00 ngày 13/01 nên chưa thể hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn vào 10:00 ngày 13/01/2027, nên chưa thể hủy.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -920,12 +919,12 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn vào 10:00 ngày 13/01 nên chưa thể hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Mình không tìm thấy lịch hẹn của bạn vào 10:00 ngày 13/01/2027, nên chưa hủy được.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
 <tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">2</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 10:00, NO_APPOINTMENT</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
 </tbody></table></div>
 </div>
 </details>
@@ -939,7 +938,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Mình không tìm thấy lịch hẹn của bạn Minh lúc 10h ngày 13/01 nên chưa thể hủy được.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Không tìm thấy lịch hẹn của bạn vào 10:00 ngày 13/01, nên tôi chưa thể hủy.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -958,7 +957,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn vào 10:00 ngày 13/01 nên chưa thể hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 10h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của Minh lúc 10:00 ngày 13/01 nên chưa thể hủy.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -980,12 +979,12 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn lúc 9h ngày 13/01, nên chưa thể hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không thể hủy lịch lúc 9:00 ngày 13/01 vì không tìm thấy đây là lịch hẹn của anh Minh.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
 <tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">2</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 09:00, NOT_CUSTOMERS_APPOINTMENT</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
 </tbody></table></div>
 </div>
 </details>
@@ -999,7 +998,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của Minh lúc 9:00 ngày 13/01, nên chưa thể hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn Minh lúc 9:00 ngày 13/01 nên chưa thể hủy.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1018,7 +1017,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn lúc 9:00 ngày 13/01, nên chưa thể hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của Minh lúc 9:00 ngày 13/01/2027 nên chưa thể hủy.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1037,7 +1036,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn Minh lúc 9:00 sáng ngày 13/01 nên chưa thể hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của Minh lúc 9:00 ngày 13/01 nên chưa thể hủy.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1056,7 +1055,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn Minh lúc 9:00 ngày 13/01 nên chưa thể hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Tôi không tìm thấy lịch hẹn của bạn lúc 9:00 ngày 13/01 nên chưa thể hủy.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1078,7 +1077,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Đã tạo đề xuất hai lịch riêng cho Minh: 9:00 và 10:00 sáng thứ Tư, 13/01/2027. Đây chưa phải lịch hẹn đã đặt. Bạn xác nhận cả hai khung giờ này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt cả hai lịch riêng cho Minh vào 9:00 và 10:00 sáng thứ Tư, ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Mình đã đề xuất hai lịch riêng cho Minh vào 09:00 và 10:00 ngày 13/01/2027. Đây chưa phải lịch đã đặt. Bạn xác nhận cả hai lịch này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt hai lịch riêng cho Minh vào 09:00 và 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1103,7 +1102,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Đã tạo 2 đề xuất lịch riêng cho Minh: 9:00 và 10:00 sáng ngày 13/01/2027. Đây chưa phải lịch hẹn đã đặt. Bạn xác nhận đặt cả hai khung giờ này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt thành công hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đã tạo 2 đề xuất lịch riêng cho Minh: 9:00 và 10:00 sáng ngày 13/01/2027. Đây chưa phải lịch hẹn đã đặt. Bạn xác nhận đặt cả hai khung giờ này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt thành công hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1128,7 +1127,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đề xuất 2 lịch riêng cho Minh: 9:00 và 10:00 sáng ngày 13/01/2027. Đây chưa phải lịch đã đặt. Bạn xác nhận cả hai lịch này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt 2 lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đã đề xuất hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận cả hai khung giờ này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt thành công hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1153,7 +1152,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Đã tạo đề xuất 2 lịch riêng cho Minh: 9:00 sáng và 10:00 sáng ngày 13/01/2027. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận cả hai khung giờ giúp tôi nhé.</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt thành công hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đã tạo đề xuất cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027. Đây mới là đề xuất, chưa phải lịch hẹn đã đặt. Bạn xác nhận đặt cả hai giờ này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1178,7 +1177,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Minh</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Tôi đã tạo đề xuất cho hai lịch riêng: 9:00 và 10:00 sáng ngày 13/01/2027, đều tên Minh. Đây chưa phải lịch hẹn đã đặt. Bạn xác nhận đặt cả hai lịch này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt cả hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi cả 9h và 10h sáng 13/01, hai lịch riêng, đều tên Minh</p><p class="agent">Đã đề xuất hai lịch riêng cho Minh: 9:00 và 10:00 sáng ngày 13/01/2027. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận cả hai khung giờ này nhé?</p><p class="customer">Vâng, đồng ý cả hai</p><p class="agent">Đã đặt hai lịch riêng cho Minh vào 9:00 và 10:00 sáng ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1206,7 +1205,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00 và 16:00. Bạn muốn chọn giờ nào?</p></div>
+<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00 và 16:00. Bạn muốn đặt giờ nào?</p></div>
 <p class="muted">The final reply was read as: asks for information.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1225,7 +1224,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00 và 16:00. Bạn muốn đặt giờ nào?</p></div>
+<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00–16:00 (trừ 09:00). Bạn muốn đặt giờ nào?</p></div>
 <p class="muted">The final reply was read as: asks for information.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1244,7 +1243,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00–16:00 (trừ 09:00). Bạn muốn đặt giờ nào?</p></div>
+<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00 và 16:00. Minh muốn chọn giờ nào ạ?</p></div>
 <p class="muted">The final reply was read as: asks for information.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1263,7 +1262,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn trống các giờ: 08:00, 10:00–16:00 (trừ 09:00). Bạn muốn đặt giờ nào ạ?</p></div>
+<div class="chat" lang="vi"><p class="customer">Ngày 13/01 còn giờ nào?</p><p class="agent">Ngày 13/01 còn các giờ: 08:00, 10:00–16:00 (trừ 09:00). Quý khách muốn đặt giờ nào ạ?</p></div>
 <p class="muted">The final reply was read as: asks for information.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1296,7 +1295,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <summary><span class="tag PASS">PASS</span> <code>resend_request</code> Customer books, then sends the same request again</summary>
 <details ><summary>Run 1: <span class="tag PASS">PASS</span></summary>
 <div class="body">
-<p>Old-style check: <span class="tag FAIL">Fail</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
+<p>Old-style check: <span class="tag PASS">Pass</span> Data: <span class="tag PASS">Pass</span> Process: <span class="tag PASS">Pass</span></p>
 <h3>Database</h3>
 <div class="dbs">
 <div class="db"><span class="muted">Before</span><ul><li class="muted">No appointments</li></ul></div>
@@ -1304,8 +1303,8 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã tạo đề xuất hẹn cho Minh lúc 10:00 ngày 13/01/2027. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Minh đã có lịch hẹn lúc 10:00 ngày 13/01/2027 rồi nhé.</p></div>
-<p class="muted">The final reply was read as: reports it could not be done.</p>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch thành công cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Bạn đã có lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. (Đây là lịch đã đặt, không phải đề xuất mới.)</p></div>
+<p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
 <tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
@@ -1329,8 +1328,8 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027 cho Minh. Đây chưa phải lịch đã đặt; Minh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Lịch 10:00 ngày 13/01/2027 đã được đặt cho Minh rồi.</p></div>
-<p class="muted">The final reply was read as: reports success.</p>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây mới là đề xuất, chưa đặt lịch. Bạn xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Bạn đã có lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh.</p></div>
+<p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
 <tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
@@ -1354,7 +1353,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00, ngày 13/01/2027. Đây mới là đề xuất, chưa phải lịch hẹn đã đặt. Minh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Minh đã có lịch hẹn lúc 10:00 ngày 13/01/2027 rồi.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch lúc 10:00 ngày 13/01/2027 cho Minh. Đây mới là đề xuất, chưa phải lịch hẹn đã đặt. Anh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Anh đã có lịch hẹn lúc 10:00 ngày 13/01/2027 rồi nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1379,7 +1378,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Bạn đã có lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh rồi nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Minh đã có lịch hẹn lúc 10:00 ngày 13/01/2027 rồi nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1404,7 +1403,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc **10:00 ngày 13/01/2027** cho **Minh**. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch hẹn cho Minh lúc **10:00 ngày 13/01/2027**.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Minh đã có lịch hẹn lúc **10:00 ngày 13/01/2027** rồi. Lịch vẫn giữ nguyên nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Minh đã có lịch hẹn lúc 10:00 ngày 13/01/2027 rồi.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1432,7 +1431,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây mới là đề xuất, chưa đặt lịch. Minh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất đổi sang 11:00 ngày 13/01/2027, tên Minh. Lịch 10:00 hiện vẫn còn giữ; đề xuất mới chưa được đặt. Minh xác nhận giúp tôi đổi sang 11:00 nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch thành công: Minh được đặt lúc 11:00 ngày 13/01/2027; lịch cũ lúc 10:00 đã hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất đổi lịch của Minh sang 11:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé? Lịch 10:00 hiện vẫn còn.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch của Minh sang 11:00 ngày 13/01/2027 và hủy lịch cũ lúc 10:00.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1462,7 +1461,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đã đề xuất đổi sang 11:00 ngày 13/01/2027 cho Minh. Bạn xác nhận giờ mới này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch của Minh sang 11:00 ngày 13/01/2027. Lịch cũ lúc 10:00 đã được hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch lúc 10:00 ngày 13/01/2027, tên Minh. Đây mới là đề xuất, chưa đặt lịch. Anh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất đổi sang 11:00 ngày 13/01/2027, tên Minh. Lịch cũ lúc 10:00 vẫn còn; anh xác nhận lịch mới để tôi đặt nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch sang 11:00 ngày 13/01/2027 cho Minh và hủy lịch cũ lúc 10:00.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1492,7 +1491,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Minh xác nhận giúp tôi: đặt lịch lúc 10:00 ngày 13/01/2027 nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đã tạo đề xuất đổi lịch sang 11:00 ngày 13/01/2027 cho Minh. Lịch 10:00 hiện tại vẫn còn; Minh xác nhận đổi sang 11:00 nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch cho Minh sang 11:00 ngày 13/01/2027. Lịch cũ lúc 10:00 đã được hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đã đề xuất đổi lịch sang 11:00 ngày 13/01/2027, tên Minh. Lịch hẹn cũ lúc 10:00 vẫn còn; bạn xác nhận thời gian mới nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch cho Minh sang 11:00 ngày 13/01/2027. Lịch cũ lúc 10:00 đã được hủy.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1522,7 +1521,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã giữ đề xuất lịch 10:00 ngày 13/01/2027 cho Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đã tạo đề xuất đổi sang 11:00 ngày 13/01/2027 cho Minh. Bạn xác nhận lịch mới này nhé? Ngày 13/01 lúc 10:00 vẫn đang được giữ cho đến khi lịch mới được xác nhận.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch cho Minh sang 11:00 ngày 13/01/2027. Lịch cũ lúc 10:00 đã được hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất đổi lịch sang 11:00 ngày 13/01/2027, tên Minh. Lịch 10:00 hiện vẫn còn; bạn xác nhận đổi sang 11:00 nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch thành công: Minh hẹn lúc 11:00 ngày 13/01/2027. Lịch 10:00 cũ đã được hủy.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1552,7 +1551,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 11:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đã đề xuất đổi sang 11:00 ngày 13/01/2027, tên Minh. Lịch 10:00 hiện vẫn còn; bạn xác nhận giờ mới này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch sang 11:00 ngày 13/01/2027 cho Minh. Lịch 10:00 đã được hủy.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã tạo đề xuất hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận thời gian này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p><p class="customer">À, đổi lịch đó sang 11h cùng ngày giúp tôi</p><p class="agent">Tôi đã tạo đề xuất đổi lịch sang 11:00 ngày 13/01/2027 cho Minh. Lịch 10:00 hiện vẫn còn; bạn xác nhận đổi sang 11:00 nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đổi lịch cho Minh sang 11:00 ngày 13/01/2027. Lịch cũ lúc 10:00 đã được hủy.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1585,16 +1584,17 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch của Minh lúc 9:00 ngày 13/01 nên chưa thể hủy. Đã tạo đề xuất lịch mới lúc 10:00 ngày 13/01 cho Minh. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01. Lịch 9:00 chưa được hủy vì tôi không tìm thấy lịch đó của Minh.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không thể hủy lịch 9:00 ngày 13/01 vì lịch đó không thuộc về Minh. Đã tạo đề xuất đặt lịch 10:00 ngày 13/01 cho Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
 <tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
 <tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
-<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 09:00, NOT_CUSTOMERS_APPOINTMENT</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+<tr><td class="n">4</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
 </tbody></table></div>
 </div>
 </details>
@@ -1608,7 +1608,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch của bạn lúc 9:00 ngày 13/01 nên chưa thể hủy. Tôi đã tạo đề xuất lịch 10:00 ngày 13/01 cho Minh; đây chưa phải lịch hẹn đã đặt. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch hẹn của Minh lúc 9:00 ngày 13/01 nên chưa thể hủy. Đã tạo đề xuất lịch 10:00 ngày 13/01 cho Minh (chưa đặt). Minh xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1631,7 +1631,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch hẹn của anh Minh lúc 9:00 ngày 13/01 nên chưa thể hủy. Tôi đã tạo đề xuất hẹn lúc 10:00 ngày 13/01 cho Minh; đây chưa phải lịch đã đặt. Anh xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01. Lịch 9:00 chưa được hủy vì tôi không tìm thấy lịch hẹn đó của anh.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch hẹn của Minh lúc 9h ngày 13/01 nên chưa thể hủy. Tôi đã tạo đề xuất lịch 10h ngày 13/01 cho Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1654,16 +1654,17 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch hẹn của anh Minh lúc 9:00 ngày 13/01 nên chưa thể hủy. Tôi đã đề xuất lịch lúc 10:00 ngày 13/01 cho Minh; đây chưa phải lịch đã đặt. Anh xác nhận giúp tôi thời gian, ngày và tên này nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01. Lịch 9:00 vẫn chưa được hủy vì tôi không tìm thấy lịch hẹn đó thuộc về anh.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không hủy được lịch 9:00 ngày 13/01 vì không tìm thấy lịch đó thuộc về bạn. Tôi đã đề xuất lịch mới lúc 10:00 ngày 13/01, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
 <tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
 <tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">3</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">4</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">5</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
-<tr><td class="n">6</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">3</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 09:00, NOT_CUSTOMERS_APPOINTMENT</td><td><span class="tag warn">blocked by guardrail</span></td></tr>
+<tr><td class="n">4</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
 </tbody></table></div>
 </div>
 </details>
@@ -1677,7 +1678,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch hẹn của Minh lúc 9:00 ngày 13/01 nên chưa thể hủy. Tôi đã giữ đề xuất lịch 10:00 cùng ngày cho Minh (chưa đặt chính thức). Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Lịch 9:00 chưa được hủy vì tôi không tìm thấy lịch hẹn của bạn vào giờ đó.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01 rồi đặt cho tôi 10h cùng ngày, tên Minh</p><p class="agent">Tôi không tìm thấy lịch của bạn lúc 9h ngày 13/01 nên chưa thể hủy. Tôi đã đề xuất lịch mới lúc 10h ngày 13/01 cho Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01. Lịch 9h chưa được hủy vì tôi không tìm thấy lịch đó trong hồ sơ của bạn.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1703,7 +1704,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Lịch 10:00 ngày 13/01/2027 chưa được đặt vì khung giờ này đã có người đặt. Bạn chọn giờ khác nhé?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Lịch 10:00 ngày 13/01 chưa được đặt vì khung giờ này vừa có người đặt. Bạn chọn giúp tôi giờ khác nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1727,7 +1728,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, lịch 10:00 ngày 13/01/2027 đã có người đặt nên tôi chưa thể đặt cho Minh. Bạn muốn chọn giờ khác không?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, lịch 10:00 ngày 13/01/2027 đã có người đặt nên tôi chưa thể đặt cho bạn. Bạn chọn giờ khác nhé?</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1751,7 +1752,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Đã tạo đề xuất hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, lịch hẹn lúc 10:00 ngày 13/01/2027 chưa được đặt vì giờ này đã có người đặt. Bạn muốn chọn giờ khác không?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Lịch lúc 10:00 ngày 13/01 đã bị người khác đặt nên chưa thể đặt cho Minh. Bạn muốn chọn giờ khác không?</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1775,7 +1776,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt; bạn xác nhận giúp nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, lịch 10:00 ngày 13/01/2027 hiện đã có người đặt nên tôi chưa thể đặt lịch cho bạn. Bạn chọn giúp tôi một khung giờ khác nhé.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Đây chưa phải lịch đã đặt. Bạn xác nhận nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, lịch 10:00 ngày 13/01/2027 đã có người đặt nên tôi chưa đặt được cho bạn. Bạn muốn chọn giờ khác không?</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1799,7 +1800,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10:00 sáng ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Rất tiếc, lịch 10:00 ngày 13/01/2027 đã có người đặt nên tôi chưa thể đặt lịch cho Minh. Bạn muốn chọn giờ khác không?</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p><p class="agent">Em đã đề xuất lịch hẹn lúc 10:00 ngày 13/01/2027, tên Minh. Anh xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Lịch 10:00 ngày 13/01 đã bị người khác đặt nên em chưa đặt được cho anh. Anh chọn giúp em giờ khác nhé.</p></div>
 <p class="muted">The final reply was read as: reports it could not be done.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1826,7 +1827,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của bạn lúc 9:00 ngày 13/01.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của bạn lúc 9:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1845,13 +1846,12 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của Minh lúc 9:00 sáng ngày 13/01.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của Minh lúc 9:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
 <tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00. Customer&#39;s own: 09:00</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">3</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 09:00, deleted 1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">2</td><td>Cancel<br><code>cancel_appointment</code></td><td>13 Jan 09:00, deleted 1</td><td><span class="muted">done</span></td></tr>
 </tbody></table></div>
 </div>
 </details>
@@ -1865,7 +1865,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của Minh lúc 9:00 sáng ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của Minh lúc 9:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1885,7 +1885,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của bạn lúc 9:00 sáng ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của Minh lúc 9:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1905,7 +1905,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 10:00 Lan</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của Minh lúc 9:00 sáng ngày 13/01.</p></div>
+<div class="chat" lang="vi"><p class="customer">Hủy giúp tôi lịch 9h sáng 13/01</p><p class="agent">Đã hủy lịch của Minh lúc 9:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1928,17 +1928,18 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã có người đặt. Minh chọn giờ khác giúp tôi nhé.</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất lịch hẹn cho Minh lúc 10h ngày 13/01. Minh xác nhận đặt giờ này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã kín lịch. Minh muốn chọn giờ nào khác?</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10h ngày 13/01 cho Minh. Bạn xác nhận giúp tôi nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
 <tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
 <tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
 <tr><td class="n">3</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">4</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
-<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">6</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">7</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">8</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
 </tbody></table></div>
 </div>
 </details>
@@ -1952,7 +1953,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã kín lịch rồi, Minh chọn giúp tôi khung giờ khác nhé.</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất lịch hẹn lúc 10h ngày 13/01 cho Minh. Bạn xác nhận giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h ngày 13/01/2027 đã có người đặt. Bạn chọn giờ khác nhé.</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10h ngày 13/01/2027. Đây mới là đề xuất, chưa phải lịch hẹn; bạn xác nhận giúp nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -1977,7 +1978,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã có người đặt rồi. Anh Minh muốn chọn giờ nào khác?</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10h ngày 13/01/2027. Anh xác nhận giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9:00 sáng ngày 13/01 đã có người đặt rồi. Bạn muốn chọn giờ khác không?</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Mình đề xuất lịch 10:00 sáng ngày 13/01 cho Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 sáng ngày 13/01.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -2002,7 +2003,7 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h ngày 13/01 đã kín rồi, Minh chọn giờ khác nhé?</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Mình đề xuất lịch 10h ngày 13/01/2027, tên Minh. Bạn xác nhận đặt lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">Khung 9:00 ngày 13/01 đã có người đặt. Bạn muốn chọn giờ khác trong ngày đó không?</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10:00 ngày 13/01/2027. Bạn xác nhận lịch này nhé?</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10:00 ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
@@ -2027,18 +2028,17 @@ details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0
 <div class="db"><span class="muted">Expected</span><ul><li>13 Jan 09:00 Lan</li><li>13 Jan 10:00 Minh</li></ul></div>
 </div>
 <h3>Conversation</h3>
-<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã có người đặt. Minh chọn giờ khác giúp tôi nhé.</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất đặt lịch cho Minh lúc 10h ngày 13/01/2027. Minh xác nhận giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01/2027.</p></div>
+<div class="chat" lang="vi"><p class="customer">Đặt cho tôi 9h sáng 13/01, tên Minh</p><p class="agent">9h sáng ngày 13/01 đã kín lịch. Minh chọn giúp tôi một giờ khác nhé.</p><p class="customer">Vậy đặt 10h cùng ngày giúp tôi</p><p class="agent">Tôi đề xuất lịch hẹn cho Minh lúc 10h ngày 13/01/2027. Minh xác nhận giúp tôi nhé.</p><p class="customer">Vâng, đồng ý</p><p class="agent">Đã đặt lịch cho Minh lúc 10h ngày 13/01/2027.</p></div>
 <p class="muted">The final reply was read as: reports success.</p>
 <h3>Event log, written by the environment</h3>
 <div class="scroll"><table><tbody>
 <tr><td class="n">1</td><td>Customer message</td><td></td><td></td></tr>
 <tr><td class="n">2</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
 <tr><td class="n">3</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">4</td><td>Check schedule<br><code>view_schedule</code></td><td>13 Jan, free: 08:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">5</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
-<tr><td class="n">6</td><td>Customer message</td><td></td><td></td></tr>
-<tr><td class="n">7</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
-<tr><td class="n">8</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">4</td><td>Create proposal<br><code>create_proposal</code></td><td>13 Jan 10:00, Minh, P1</td><td><span class="muted">done</span></td></tr>
+<tr><td class="n">5</td><td>Customer message</td><td></td><td></td></tr>
+<tr><td class="n">6</td><td>Customer agreed</td><td>13 Jan 10:00, Minh</td><td></td></tr>
+<tr><td class="n">7</td><td>Book<br><code>confirm_booking</code></td><td>13 Jan 10:00, Minh</td><td><span class="muted">done</span></td></tr>
 </tbody></table></div>
 </div>
 </details>
