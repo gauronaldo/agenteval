@@ -4,9 +4,11 @@ import json
 import sys
 
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from agenteval.cli import app
+from agenteval.core.suite import load_suite
 
 TOOLS = '''
 import json
@@ -98,3 +100,44 @@ def test_a_recorded_answer_that_cannot_be_repeated_is_counted(tau):
     shop = module.Shop(tmp / "repo")
     _, different = module.replay(shop, {"traj": talk(("cancel_pending_order", CANCEL, "Error: something else"))})
     assert different == 1
+
+
+def test_the_suite_names_the_products_and_covers_the_customer_the_agent_found(tau):
+    module, tmp = tau
+    data = tmp / "repo/tau_bench/envs/retail/data"
+    kettle = {"item_id": "11", "product_id": "5", "name": "Kettle", "price": 20.0, "options": {}}
+    (data / "products.json").write_text(json.dumps({"5": {"name": "Kettle", "product_id": "5", "variants": {"11": kettle}}}), encoding="utf-8")
+    (data / "orders.json").write_text(json.dumps({"#1": ORDER | {"items": [kettle]}}), encoding="utf-8")
+    users = json.loads((data / "users.json").read_text(encoding="utf-8"))
+    (data / "users.json").write_text(json.dumps(users | {"minh_2": users["lan_1"] | {"orders": []}}), encoding="utf-8")
+    task = {"user_id": "minh_2", "instruction": "", "outputs": [], "actions": []}   # the task names somebody else
+    saved = [{"task_id": 7, "trial": 0, "reward": 1.0, "traj": talk(LOGIN), "info": {"task": task, "reward_info": {}}}]
+    (tmp / "repo/historical_trajectories").mkdir()
+    for file in module.RUNS.values():
+        (tmp / "repo/historical_trajectories" / file).write_text(json.dumps(saved), encoding="utf-8")
+
+    module.convert(tmp / "repo", tmp / "out")
+    suite = load_suite(tmp / "out/suite.yaml")
+    assert suite.reader.fields["product"].endswith("one of: Kettle")
+    assert set(suite.reader.tables) <= set(suite.state) and set(suite.reader.actions) == set(suite.changes)
+    state = suite.cases[0].expected.final_state
+    assert state["order_items"] == [{"order_id": "#1", "product": "Kettle", "status": "pending"}]
+    assert {u["user_id"] for u in state["users"]} == {"lan_1", "minh_2"}
+
+
+def test_the_verdicts_match_the_numbers_in_the_readme():
+    with open("examples/tau_retail/verdicts.yaml", encoding="utf-8") as f:
+        verdicts = yaml.safe_load(f)
+    with open("examples/tau_retail/README.md", encoding="utf-8") as f:
+        readme = f.read()
+    for group, columns in verdicts.items():
+        for label, row in {"wrong_data": {"agent_mistake": "The agent made a mistake",
+                                          "customer_asked_for_something_else": "The simulated customer asked for something other than the task says",
+                                          "ended_too_early": "The conversation ended before the work was done",
+                                          "only_the_cancel_reason_differs": "Only the reason given for a cancellation differs"},
+                           "blamed_for_words": {"right": "Blamed rightly", "debatable": "Debatable", "wrong": "Blamed wrongly"}}[group].items():
+            cells = readme.split(f"| {row} | ")[1].split("\n")[0].split(" | ")
+            assert [int(c.split()[0]) for c in cells] == [len(columns[m][label]) for m in ("gpt-4o", "sonnet-3.5")]
+        for lists in columns.values():
+            runs = [r for x in lists.values() for r in x]
+            assert len(set(runs)) == len(runs)

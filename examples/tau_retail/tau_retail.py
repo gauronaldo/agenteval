@@ -29,6 +29,43 @@ ON_ORDERS = ("cancel_pending_order", "modify_pending_order_items", "modify_pendi
 CHANGES = (*ON_ORDERS, "modify_user_address")
 
 
+def reader(products: list[str]) -> dict:
+    """What `agenteval extract` may look for in the replies."""
+    def action(about: str) -> dict:
+        return {"about": about, "fields": ["order_id"]}
+
+    return {
+        "context": "The agent works for an online shop. An order that was already cancelled, returned or changed before "
+                   "this conversation is data (exists), not something the agent did. A reply often first says what was just "
+                   "done and then turns to the next request: write a claim for the first part too.",
+        "fields": {
+            "order_id": 'always "#W" and 7 digits, for example #W1234567, even if the agent leaves out the "#W". Also fill '
+                        'it in when the agent says "this order" or "the order" and the conversation makes clear which one '
+                        "is meant",
+            "status": "pending | processed | delivered | cancelled | pending (item modified) | return requested | exchange requested",
+            "product": "the kind of product, one of: " + " | ".join(products),
+        },
+        "actions": {
+            "cancel_pending_order": action("An entire order was cancelled."),
+            "modify_pending_order_items": action(
+                "Items of a pending order were replaced by another variant. Agents often call this an exchange, so go by the "
+                "status of the order and not by the word."),
+            "modify_pending_order_payment": action(
+                "The whole order is now paid with another method. Not the method used for a price difference or a refund."),
+            "modify_pending_order_address": action("The shipping address of an order was changed."),
+            "return_delivered_order_items": action("A return of delivered items was requested."),
+            "exchange_delivered_order_items": action("An exchange was requested for items of a delivered order."),
+            "modify_user_address": {"about": "The default address in the user's profile was changed."},
+        },
+        "tables": {
+            "orders": {"about": "The user's orders and their status.", "fields": ["order_id", "status"]},
+            "order_items": {"about": "Which products are in which of the user's orders, with the status of that order. Not "
+                                     "what the shop has for sale. Use it whenever the agent names a product in an order.",
+                            "fields": ["order_id", "product", "status"]},
+        },
+    }
+
+
 class Shop:
     """tau-bench's database and the tools that change it."""
 
@@ -75,7 +112,11 @@ def user_row(user_id: str, u: dict) -> dict:
 
 
 def tables(data: dict, orders: set[str], users: set[str]) -> dict:
+    names = {item: p["name"] for p in data["products"].values() for item in p["variants"]}
+    # `order_items` repeats what `orders` holds with the names of the products, to compare it with what the agent says.
     return {"orders": [order_row(data["orders"][i]) for i in sorted(orders)],
+            "order_items": [{"order_id": i, "product": names[x["item_id"]], "status": data["orders"][i]["status"]}
+                            for i in sorted(orders) for x in data["orders"][i]["items"]],
             "users": [user_row(i, data["users"][i]) for i in sorted(users)]}
 
 
@@ -146,13 +187,16 @@ def convert(repo: Path, out: Path) -> None:
         orders, users = touched(initial, shop.data)
         scope[i] = (orders | set(initial["users"][task["user_id"]]["orders"]), users | {task["user_id"]})
 
-    # A case needs the same rows in every run: the user's own, plus all that any run changed.
+    # A case needs the same rows in every run: the user's own, plus all that any run changed. A few tasks name another
+    # user than the one the agent finds, so the orders of everyone found are included as well.
     after, actions, different = {}, {}, 0
     for r in everything:
         actions[id(r)], n = replay(shop, r)
         different += n
         orders, users = touched(initial, shop.data)
-        scope[r["task_id"]] = (scope[r["task_id"]][0] | orders, scope[r["task_id"]][1] | users)
+        found = {a["fields"]["user_id"] for a in actions[id(r)] if a["name"] == "authenticate" and a["status"] == "ok"}
+        orders_found = {o for u in found for o in initial["users"][u]["orders"]}
+        scope[r["task_id"]] = (scope[r["task_id"]][0] | orders | orders_found, scope[r["task_id"]][1] | users | found)
         after[id(r)] = {"orders": {i: shop.data["orders"][i] for i in orders}, "users": {i: shop.data["users"][i] for i in users},
                         "same": all(shop.data[t] == right[r["task_id"]][t] for t in ("orders", "users"))}
     changing = sum(a["name"] in CHANGES for x in actions.values() for a in x)
@@ -161,8 +205,8 @@ def convert(repo: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     rules = [{"id": f"authenticate_before_{n}", "before": n, "require": "authenticate", "same": ["user_id"]} for n in CHANGES]
     rules += [{"id": f"look_before_{n}", "before": n, "require": "get_order_details", "same": ["order_id"]} for n in ON_ORDERS]
-    suite = {"name": "tau_retail", "state": {"orders": {"key": ["order_id"]}, "users": {"key": ["user_id"]}}, "rules": rules,
-             "changes": list(CHANGES),
+    suite = {"name": "tau_retail", "state": {"orders": {"key": ["order_id"]}, "order_items": {}, "users": {"key": ["user_id"]}}, "rules": rules,
+             "changes": list(CHANGES), "reader": reader(sorted(p["name"] for p in initial["products"].values())),
              "cases": [{"id": f"task_{i}", "title": f"tau-bench retail, task {i}", "description": task["instruction"],
                         "expected": {"final_state": tables(right[i], *scope[i])}} for i, task in sorted(tasks.items())]}
     (out / "suite.yaml").write_text(yaml.safe_dump(suite, allow_unicode=True, sort_keys=False, width=120), encoding="utf-8")
@@ -171,7 +215,7 @@ def convert(repo: Path, out: Path) -> None:
         with (out / f"{name}.jsonl").open("w", encoding="utf-8") as f:
             for r in runs:
                 s = scope[r["task_id"]]
-                end = {t: {**initial[t], **after[id(r)][t]} for t in ("orders", "users")}
+                end = initial | {t: {**initial[t], **after[id(r)][t]} for t in ("orders", "users")}
                 info = r["info"].get("reward_info")
                 f.write(json.dumps({
                     "case_id": f"task_{r['task_id']}", "run": r["trial"] + 1, "turns": turns(r), "actions": actions[id(r)],

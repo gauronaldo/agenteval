@@ -108,6 +108,7 @@ The two examples use hand-written keyword rules for this by default, which is wh
 - The prompt was tuned on saved conversations, never on these sentences, and was frozen before the AI first read them. Still, the prompt, the sentences and their labels were all written by the same AI assistant (Claude). It checked all 76 labels a second time on behalf of the project owner; no other person has.
 - On 390 saved conversations the keyword rules and the AI disagree in 3. In all 3 the AI misread the reply and blamed the agent wrongly. It found no new mistake there. The keyword rules had been corrected on many of these conversations, so they have an advantage.
 - The first prompt was much worse: it wrongly blamed 27 of 220 conversations. Reading those also uncovered two bugs in the code that judges the claims.
+- **On an agent it had never seen, the AI did much worse than in this table:** about half of its blames were wrong, see [tau-bench](examples/tau_retail). Take a blame for words as a reason to read the conversation, not as a verdict.
 - An AI can read the same sentence differently next time. That is why its claims are saved instead of read again.
 
 ## Example 1: booking appointments
@@ -155,12 +156,12 @@ The results are in [runs/orders_naive](runs/orders_naive). [docs/demo_orders.htm
 
 ## An agent from outside: tau-bench
 
-tau-bench (Sierra, MIT license) publishes 1,380 conversations of its own shop agent, run by GPT-4o and Claude 3.5 Sonnet, with a score for each. A script turns them into traces; `core/` was not changed and no LLM is called.
+tau-bench (Sierra, MIT license) publishes 1,380 conversations of its own shop agent, run by GPT-4o and Claude 3.5 Sonnet, with a score for each. A script turns them into traces; `core/` was not changed.
 
 - Where tau-bench scored a task by its data, AgentEval gives the same verdict in 920 of 921 runs. The one difference comes from a field that tau-bench renamed later.
 - For tasks that also require certain words, the published scores depend on the words alone. 103 of the 915 published passes left data that differs from tau-bench's own answer key. Its authors fixed this scoring in November 2024.
-- Such a difference is not always the agent's fault. Of GPT-4o's 27, read one by one, 14 are mistakes of the agent; in the others the simulated customer strayed or left early, or only the reason for a cancellation differs.
-- The agent's words were not graded.
+- Such a difference is often not the agent's fault. All 103 were read one by one: 42 are mistakes of the agent. In the others the simulated customer strayed, the conversation ended early, or only the reason for a cancellation differs.
+- An AI read the replies of 690 runs. It blamed 67 for their words, and only about half of these rightly: 31 right, 5 debatable, 31 wrong.
 
 [examples/tau_retail](examples/tau_retail) has the script, the full results and their limits.
 
