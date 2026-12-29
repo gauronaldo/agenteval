@@ -36,7 +36,7 @@ SENTENCES, READINGS = HERE / "sentences.yaml", HERE / "readings"
 
 def load_sentences() -> list[dict]:
     data = yaml.safe_load(SENTENCES.read_text(encoding="utf-8"))
-    return [{"before": [], "did": [], "did_earlier": [], "earlier": None, "why": "", **s, "suite": suite}
+    return [{"before": [], "did": [], "did_earlier": [], "earlier": None, "why": "", "note": "", **s, "suite": suite}
             for suite, items in data.items() for s in items]
 
 

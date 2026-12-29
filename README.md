@@ -105,7 +105,7 @@ The two examples use hand-written keyword rules for this by default, which is wh
 `python reader_test/measure.py report` prints this table again from the saved claims, without an LLM. Read it with care:
 
 - The sentences were written to be hard, so these are not error rates for everyday replies.
-- The prompt was tuned on saved conversations, never on these sentences, and was frozen before the AI first read them. Still, the prompt, the sentences and their labels come from the same author, and nobody else has approved the labels yet.
+- The prompt was tuned on saved conversations, never on these sentences, and was frozen before the AI first read them. Still, the prompt, the sentences and their labels were all written by the same AI assistant (Claude). It checked all 76 labels a second time on behalf of the project owner; no other person has.
 - On 390 saved conversations the keyword rules and the AI disagree in 3. In all 3 the AI misread the reply and blamed the agent wrongly. It found no new mistake there. The keyword rules had been corrected on many of these conversations, so they have an advantage.
 - The first prompt was much worse: it wrongly blamed 27 of 220 conversations. Reading those also uncovered two bugs in the code that judges the claims.
 - An AI can read the same sentence differently next time. That is why its claims are saved instead of read again.
