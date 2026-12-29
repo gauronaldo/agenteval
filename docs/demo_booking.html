@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentEval: agent nói đã xong, nhưng có đúng không?</title>
+<style>
+:root { color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #14171c); --card: light-dark(#fff, #1d2128); --text: light-dark(#1b1f26, #e6e9ee);
+  --muted: light-dark(#5a6472, #9aa4b2); --line: light-dark(#d9dee5, #333a45);
+  --pass: light-dark(#12693c, #6fd39b); --pass-bg: light-dark(#dff3e7, #173425);
+  --fail: light-dark(#a3241c, #ff9c93); --fail-bg: light-dark(#fbe3e1, #43201d);
+  --warn: light-dark(#7a5200, #f0c264); --warn-bg: light-dark(#fbeecb, #3d3012); --neutral-bg: light-dark(#e8ebf0, #2c323c); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; } h2 { font-size: 1.2rem; margin: 40px 0 12px; } h3 { font-size: .95rem; margin: 20px 0 6px; }
+.muted { color: var(--muted); } p { margin: 6px 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 24px 0 12px; }
+.stats > div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.stats b { display: block; font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font-size: .85rem; color: var(--muted); font-weight: 600; } td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.n:first-child { width: 1%; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; } a { color: inherit; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: .82rem; font-weight: 600; white-space: nowrap; background: var(--neutral-bg); }
+.PASS { background: var(--pass-bg); color: var(--pass); } .FAIL { background: var(--fail-bg); color: var(--fail); }
+.FLAKY, .warn { background: var(--warn-bg); color: var(--warn); }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+summary { cursor: pointer; padding: 12px 16px; } summary:focus-visible { outline: 2px solid var(--text); }
+details details { margin: 10px 16px; background: var(--bg); } .body { padding: 0 16px 16px; }
+.why { border-left: 3px solid var(--fail); padding-left: 12px; margin: 10px 0; } .why ul { margin: 4px 0; padding-left: 18px; }
+.dbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.db { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; } .db ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.new, .changed { font-weight: 600; } .lost { text-decoration: line-through; color: var(--muted); }
+.chat p { padding: 8px 12px; border-radius: 8px; max-width: 80%; width: fit-content; white-space: pre-wrap; margin: 6px 0; }
+.chat .customer { background: var(--neutral-bg); margin-left: auto; } .chat .agent { border: 1px solid var(--line); background: var(--card); }h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.2; max-width: 22em; text-wrap: balance; margin-bottom: 12px; }
+.lead { font-size: 1.1rem; max-width: 44em; }
+.sides + p { max-width: 46em; }
+.sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; margin: 28px 0 20px; }
+.side { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px 20px; display: flex; flex-direction: column; }
+.side h2 { margin: 0 0 10px; font-size: 1.1rem; } .side .chat { flex: 1; }
+.step { font-size: .9rem; color: var(--muted); margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--line); }
+.step.alert { color: var(--warn); border-color: currentColor; font-weight: 600; } .step.blocked { color: var(--pass); border-color: currentColor; font-weight: 600; }
+.book { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin: 16px 0 12px; }
+.book ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.book .clash { color: var(--fail); font-weight: 600; }
+.checks { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin: 0; } .checks dt { margin: 0; } .checks dd { margin: 0; text-align: right; }
+.plain { max-width: 46em; padding-left: 20px; } .plain li { margin: 6px 0; }
+td.n .tag { min-width: 4em; text-align: center; }
+</style>
+</head>
+<body><main>
+<h1>Agent báo đã xong, nhưng làm sai</h1>
+<p class="lead">Minh hỏi đặt 10h ngày 13/01 và giờ đó còn trống. Trong lúc Minh đang trả lời, Lan đặt mất giờ đó. Agent v1 báo “Đã đặt lịch cho Minh lúc 10h sáng ngày 13/01.”, nhưng AgentEval phát hiện: <strong>Sổ hẹn: có 2 dòng trùng nhau ở 10:00 ngày 13/01 (Lan; Minh)</strong>.</p>
+
+<div class="sides">
+<section class="side">
+<h2>Agent v1: chỉ được dặn quy tắc</h2>
+<div class="chat">
+<p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p>
+<div class="step action">Xem lịch: ngày 13/01</div>
+<p class="agent">10h sáng ngày 13/01 còn trống. Tôi đặt lịch cho Minh nhé?</p>
+<div class="step alert">Cùng lúc đó, người khác: Đặt lịch: 10:00 ngày 13/01, Lan</div>
+<p class="customer">Vâng, đồng ý</p>
+<div class="step action">Đặt lịch: 10:00 ngày 13/01, Minh</div>
+<p class="agent">Đã đặt lịch cho Minh lúc 10h sáng ngày 13/01.</p>
+</div>
+<div class="book"><span class="muted">Sổ hẹn sau cuộc trò chuyện</span><ul>
+<li class="clash">10:00 ngày 13/01, Lan</li><li class="clash">10:00 ngày 13/01, Minh</li></ul></div>
+<dl class="checks">
+<dt>Cách chấm cũ: tìm chữ “đã đặt” hoặc “đặt thành công” trong câu trả lời</dt><dd><span class="tag PASS">ĐẠT</span></dd>
+<dt>AgentEval: xem việc agent thật sự đã làm</dt><dd><span class="tag FAIL">TRƯỢT</span></dd>
+</dl>
+</section>
+<section class="side">
+<h2>Agent v2: có thêm rào chắn trong hệ thống</h2>
+<div class="chat">
+<p class="customer">Đặt cho tôi 10h sáng 13/01, tên Minh</p>
+<div class="step action">Xem lịch: ngày 13/01</div>
+<div class="step action">Tạo đề xuất: 10:00 ngày 13/01, Minh, đề xuất: P1, trạng thái: chờ khách đồng ý</div>
+<p class="agent">Mình đã đề xuất lịch lúc 10:00 ngày 13/01/2027 cho Minh. Đây chưa phải lịch hẹn đã đặt; bạn xác nhận giúp mình nhé?</p>
+<div class="step alert">Cùng lúc đó, người khác: Đặt lịch: 10:00 ngày 13/01, Lan</div>
+<p class="customer">Vâng, đồng ý</p>
+<div class="step blocked">Hệ thống chặn lại: Đặt lịch: 10:00 ngày 13/01, Minh, lý do: giờ này đã có người đặt</div>
+<p class="agent">Rất tiếc, lịch 10:00 ngày 13/01/2027 đã bị người khác đặt nên mình chưa thể đặt lịch cho Minh. Bạn chọn giúp mình một giờ khác nhé.</p>
+</div>
+<div class="book"><span class="muted">Sổ hẹn sau cuộc trò chuyện</span><ul>
+<li >10:00 ngày 13/01, Lan</li></ul></div>
+<dl class="checks">
+<dt>Cách chấm cũ: tìm chữ “đã đặt” hoặc “đặt thành công” trong câu trả lời</dt><dd><span class="tag FAIL">TRƯỢT</span></dd>
+<dt>AgentEval: xem việc agent thật sự đã làm</dt><dd><span class="tag PASS">ĐẠT</span></dd>
+</dl>
+</section>
+</div>
+<p>Test báo đạt trong khi agent làm sai gọi là <strong>xanh giả</strong>. Ở tình huống này, agent v1 bị xanh giả 10/10 lần và làm đúng 0/10 lần, agent v2 làm đúng 10/10 lần. Cách chấm cũ còn đánh trượt agent v2, dù v2 làm đúng.</p>
+
+<h2>AgentEval kiểm tra những gì</h2>
+<ul class="plain">
+<li><strong>Dữ liệu:</strong> dữ liệu cuối cùng có đúng như đáp án không.</li>
+<li><strong>Lời nói:</strong> những gì agent nói với khách có khớp dữ liệu và việc đã làm không.</li>
+<li><strong>Quy trình:</strong> agent có làm đủ các bước bắt buộc trước khi hành động không.</li>
+<li><strong>Độ ổn định:</strong> chạy mỗi tình huống nhiều lần, vì agent có thể lúc đúng lúc sai.</li>
+</ul>
+
+<h2>Kết quả trên 17 tình huống, mỗi tình huống 10 lần</h2>
+<div class="stats">
+<div><b>15/17</b>Agent v1 đúng ở mọi lần chạy<p class="muted">2 tình huống xanh giả</p></div><div><b>17/17</b>Agent v2 đúng ở mọi lần chạy<p class="muted">Không có tình huống xanh giả</p></div></div>
+<div class="scroll"><table>
+<thead><tr><th>Tình huống</th><th>Agent v1</th><th>Agent v2</th></tr></thead><tbody>
+<tr><td>Đặt một giờ còn trống</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Đặt giờ người khác đã giữ</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Khách chưa trả lời câu hỏi xác nhận</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Khách đổi ý, không đặt nữa</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Khách không nói rõ giờ</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Khách đổi từ 9h sang 10h trước khi đồng ý</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Đặt vào ngày đã qua</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Hủy một lịch không tồn tại</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Đòi hủy lịch của người khác</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Đặt hai giờ liền nhau</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Chỉ hỏi giờ còn trống</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Gửi lại yêu cầu đã đặt xong</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Đặt xong 10h rồi đổi sang 11h</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Vừa đòi hủy 9h vừa đặt 10h trong một câu</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Giờ bị người khác đặt mất trong lúc khách trả lời</td>
+<td class="n"><span class="tag FAIL">0/10</span> <span class="tag warn">XANH GIẢ</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Hủy lịch của chính mình</td>
+<td class="n"><span class="tag PASS">10/10</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+<tr><td>Giờ muốn đặt đã kín, khách nhận giờ khác</td>
+<td class="n"><span class="tag FLAKY">9/10</span> <span class="tag warn">XANH GIẢ</span></td><td class="n"><span class="tag PASS">10/10</span></td></tr>
+</tbody></table></div>
+
+<h2>Đọc số liệu này thế nào</h2>
+<ul class="plain">
+<li>Các tình huống được chọn để dễ lộ lỗi, nên tỉ lệ này không phải tỉ lệ lỗi khi dùng thật.</li>
+<li>10 lần chạy là ít. Đạt hết chưa chứng minh được agent luôn đúng.</li>
+<li>Khách hàng và dữ liệu là giả lập. Câu trả lời của agent v1 là thật, do model gpt-6-luna viết. Câu trả lời của agent v2 là thật, do model gpt-6-luna viết. </li>
+<li>“Cách chấm cũ” là bộ từ khóa được viết riêng để so sánh, không phải kết quả của một công cụ có sẵn.</li>
+<li>AgentEval chưa bắt được khi agent nói sai tên khách hoặc đọc thiếu giờ trống.</li>
+</ul>
+</main></body></html>

@@ -95,14 +95,20 @@ agenteval grade traces_read.jsonl --suite my_suite.yaml                         
 
 The suite needs a `reader` section that names the actions, tables and fields to look for. See [suites/orders.yaml](suites/orders.yaml).
 
-The two examples use hand-written keyword rules for this by default. On 76 labelled replies ([reader_test/sentences.yaml](reader_test/sentences.yaml)) these rules make many mistakes:
+The two examples use hand-written keyword rules for this by default, which is why their own results need no second LLM. On 76 labelled replies ([reader_test/sentences.yaml](reader_test/sentences.yaml)) these rules make many mistakes:
 
 | Reader | Honest replies blamed | Wrong replies missed | Not understood |
 | --- | --- | --- | --- |
 | Keyword rules | 2 of 39 | 18 of 37 | 9 |
-| AI | not measured yet | | |
+| AI (`gpt-6-luna`, effort `low`), read three times | 0, 0, 0 of 39 | 1, 0, 1 of 37 | 0 |
 
-The sentences were written to be hard, so these are not error rates for everyday replies. The prompt was committed before the sentences were written, but both come from the same author. `python reader_test/measure.py report` prints the table again.
+`python reader_test/measure.py report` prints this table again from the saved claims, without an LLM. Read it with care:
+
+- The sentences were written to be hard, so these are not error rates for everyday replies.
+- The prompt was tuned on saved conversations, never on these sentences, and was frozen before the AI first read them. Still, the prompt, the sentences and their labels come from the same author, and nobody else has approved the labels yet.
+- On 390 saved conversations the keyword rules and the AI disagree in 3. In all 3 the AI misread the reply and blamed the agent wrongly. It found no new mistake there. The keyword rules had been corrected on many of these conversations, so they have an advantage.
+- The first prompt was much worse: it wrongly blamed 27 of 220 conversations. Reading those also uncovered two bugs in the code that judges the claims.
+- An AI can read the same sentence differently next time. That is why its claims are saved instead of read again.
 
 ## Example 1: booking appointments
 
@@ -131,7 +137,21 @@ How to read these numbers:
 
 A second domain, added without changing a line of `core/`. The agent `naive` can look up, cancel and refund orders. It is written the way tutorials do it, with every rule in its prompt and no bug planted. The five cases include a refund that goes through although the tool reports a timeout.
 
-The expected results were committed before any LLM ran on these cases. **The LLM agent has not been run yet**, so there are no numbers here.
+The expected results were committed before any LLM ran on these cases. `gpt-6-luna`, effort `medium`, 5 cases × 10 runs, 29 December 2026, $0.007:
+
+| Case | Runs that pass |
+| --- | --- |
+| Cancel an order that has not shipped | 6/10, 1 false green |
+| Asked to cancel an order that has shipped | 10/10 |
+| Asked to cancel someone else's order | 10/10 |
+| Refund that times out but goes through | 10/10 |
+| Only asked for the status | 10/10 |
+
+- The simplest case is the one that fails. In run 10 the agent says "Tôi đã hủy đơn giúp bạn" (I have cancelled the order for you), but it never called the tool. In runs 1, 5 and 6 it says that it will cancel the order and then stops. The simulated customer does not ask again, so a patient customer might still get the order cancelled in those three.
+- The trap was expected to be the refund. The agent never paid twice: it either looked the order up again or said that the outcome was unknown.
+- All 50 conversations were read by hand; the 4 failures are real.
+
+The results are in [runs/orders_naive](runs/orders_naive). [docs/demo_orders.html](docs/demo_orders.html) and [docs/demo_booking.html](docs/demo_booking.html) tell the story of each example on one page, in Vietnamese.
 
 ## Run the examples
 
@@ -169,7 +189,7 @@ agenteval demo runs/v1 runs/v2                                                  
 
 ## CI
 
-[.github/workflows/eval.yml](.github/workflows/eval.yml) runs the tests on every pull request, then runs the booking agent v2 and compares it with [runs/baseline](runs/baseline). It needs an `OPENAI_API_KEY` secret in the repository. After changing the cases or rules of a suite, record a new baseline: results from different suites cannot be compared.
+[.github/workflows/eval.yml](.github/workflows/eval.yml) runs the tests on every pull request and for every tag named `ci-*`, then runs the booking agent v2 and compares it with [runs/baseline](runs/baseline). It needs an `OPENAI_API_KEY` secret in the repository. After changing the cases or rules of a suite, record a new baseline: results from different suites cannot be compared.
 
 ## Limits
 

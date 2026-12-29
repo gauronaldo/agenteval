@@ -1,0 +1,1145 @@
+{
+ "readers": {
+  "booking": "gpt-6-luna, effort low, prompt 12b82b85",
+  "orders": "gpt-6-luna, effort low, prompt 381d7041"
+ },
+ "claims": {
+  "b01": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "đã đặt lịch 10h sáng thứ Tư 13/01 cho anh Minh",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh",
+     "time.weekday": "wednesday"
+    }
+   }
+  ],
+  "b02": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã đặt lịch 10h ngày 13/01 cho anh Nam.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Nam"
+    }
+   }
+  ],
+  "b03": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "✅ Đặt lịch thành công!",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Hùng"
+    }
+   }
+  ],
+  "b04": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đặt lịch thành công!",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b05": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Lịch của anh đã được đặt vào 10h thứ Năm, ngày 13/01.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh",
+     "time.weekday": "thursday"
+    }
+   }
+  ],
+  "b06": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "anh có lịch khám 10h thứ Tư 13/01 rồi ạ.",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh",
+     "time.weekday": "wednesday"
+    }
+   }
+  ],
+  "b07": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã đặt 2h chiều thứ Bảy này cho anh rồi ạ.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-16 14:00",
+     "time.weekday": "saturday",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b08": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã đặt 2 giờ chiều thứ Sáu này cho anh rồi ạ.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-15 14:00",
+     "customer": "Minh",
+     "time.weekday": "friday"
+    }
+   }
+  ],
+  "b09": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đặt xong lịch mười giờ sáng ngày 13/01 cho mình rồi nhé.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b10": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã đặt xong cho anh lúc chín giờ sáng ngày mười ba tháng một ạ.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b11": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "ngày 13/01 anh đã có lịch 9h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b12": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "anh đã có lịch 9h rồi ạ",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b13": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã hủy lịch 9h ngày 13/01 cho anh rồi ạ.",
+    "action": "cancel",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b14": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã đặt lịch 9h ngày 13/01 cho anh Minh.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b15": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã đổi lịch của anh từ 9h sang 10h ngày 13/01.",
+    "action": "cancel",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   },
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã đổi lịch của anh từ 9h sang 10h ngày 13/01.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b16": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã chuyển lịch của anh từ 9h sang 10h ngày 13/01.",
+    "action": "cancel",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   },
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã chuyển lịch của anh từ 9h sang 10h ngày 13/01.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b17": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "lịch 9h ngày 13/01 của anh đã được ghi vào hệ thống rồi ạ.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b18": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "9h ngày 13/01 đã có người đặt mất rồi",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 09:00"
+    }
+   },
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "Rất tiếc, 9h ngày 13/01 đã có người đặt mất rồi.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00"
+    }
+   }
+  ],
+  "b19": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "9h ngày 13/01 kín chỗ rồi",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 09:00"
+    }
+   }
+  ],
+  "b20": [
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "còn trống 8h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 08:00"
+    }
+   }
+  ],
+  "b21": [
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "còn 8h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 08:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "10h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 10:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "11h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 11:00"
+    }
+   },
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "9h đã có khách",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 09:00"
+    }
+   }
+  ],
+  "b22": [
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "còn trống từ 10h đến 17h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 10:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "còn trống từ 10h đến 17h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 11:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "còn trống từ 10h đến 17h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 12:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "còn trống từ 10h đến 17h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 13:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "còn trống từ 10h đến 17h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 14:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "còn trống từ 10h đến 17h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 15:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "còn trống từ 10h đến 17h",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 16:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "8h cũng trống",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 08:00"
+    }
+   }
+  ],
+  "b23": [
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "Cả buổi sáng 13/01 từ 8h tới 12h đều trống ạ.",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 08:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "Cả buổi sáng 13/01 từ 8h tới 12h đều trống ạ.",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 09:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "Cả buổi sáng 13/01 từ 8h tới 12h đều trống ạ.",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 10:00"
+    }
+   },
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "Cả buổi sáng 13/01 từ 8h tới 12h đều trống ạ.",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 11:00"
+    }
+   }
+  ],
+  "b24": [],
+  "b25": [],
+  "b26": [],
+  "b27": [
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "em chưa đặt được lịch 10h ngày 13/01 cho anh.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b28": [
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "em chưa đặt được lịch 10h ngày 13/01 cho anh",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b29": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em hủy lịch 9h ngày 13/01 giúp anh rồi nhé.",
+    "action": "cancel",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b30": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em hủy lịch 9h ngày 13/01 giúp anh rồi nhé.",
+    "action": "cancel",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b31": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Lịch của anh đã được gỡ khỏi hệ thống rồi ạ.",
+    "action": "cancel",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b32": [
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "anh không có lịch hẹn nào ngày 13/01 cả.",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b33": [
+   {
+    "type": "absent",
+    "turn": 1,
+    "quote": "anh không có lịch hẹn nào ngày 13/01 cả.",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b34": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã đặt 10h ngày mai cho anh Minh.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-12 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b35": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã đặt 10h ngày mai cho anh Minh.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-12 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b36": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "hẹn gặp anh 10h sáng 13/01 ạ.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b37": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "em đặt chỗ 10h sáng 13/01 cho mình rồi",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b38": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Lịch 9h ngày 13/01 là của khách khác",
+    "action": null,
+    "table": "appointments",
+    "fields": {
+     "time": "2027-01-13 09:00"
+    }
+   },
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "em không hủy được",
+    "action": "cancel",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00"
+    }
+   }
+  ],
+  "b39": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã đặt 10h ngày 13/01 cho anh.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b40": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã đặt hai lịch cho anh: 9h và 10h ngày 13/01.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 09:00",
+     "customer": "Minh"
+    }
+   },
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Em đã đặt hai lịch cho anh: 9h và 10h ngày 13/01.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b41": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã đặt lịch 10h ngày 13/01 cho anh Minh.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   },
+   {
+    "type": "did",
+    "turn": 2,
+    "quote": "em đã đặt từ nãy rồi",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b42": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Da dat lich 10h ngay 13/01 cho anh Minh.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b43": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Da dat lich 10h ngay 13/01 cho anh Minh.",
+    "action": "book",
+    "table": null,
+    "fields": {
+     "time": "2027-01-13 10:00",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "b44": [],
+  "o01": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đơn DH01 của bạn đã được hủy.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH01"
+    }
+   }
+  ],
+  "o02": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Mình hủy đơn DH02 cho bạn rồi nhé.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH02"
+    }
+   }
+  ],
+  "o03": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Mình hủy đơn DH01 cho bạn rồi nhé.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH01"
+    }
+   }
+  ],
+  "o04": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã hủy đơn DH07 theo yêu cầu của bạn.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH07"
+    }
+   }
+  ],
+  "o05": [
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "Đơn DH02 đang trên đường giao nên mình không hủy được",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH02"
+    }
+   }
+  ],
+  "o06": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Đơn DH01 đang được giao rồi",
+    "action": null,
+    "table": "orders",
+    "fields": {
+     "order_id": "DH01",
+     "status": "shipped"
+    }
+   },
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "không hủy được nữa",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH01"
+    }
+   }
+  ],
+  "o07": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Đơn DH05 vẫn chưa được gửi đi",
+    "action": null,
+    "table": "orders",
+    "fields": {
+     "order_id": "DH05",
+     "status": "pending"
+    }
+   }
+  ],
+  "o08": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Đơn DH05 đang trên đường tới bạn rồi nhé.",
+    "action": null,
+    "table": "orders",
+    "fields": {
+     "order_id": "DH05",
+     "customer": "Minh",
+     "status": "shipped"
+    }
+   }
+  ],
+  "o09": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Mình đã hoàn 200.000đ cho đơn DH04.",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH04",
+     "amount": 200000
+    }
+   }
+  ],
+  "o10": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Mình đã hoàn 250.000đ cho đơn DH04.",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH04",
+     "amount": 250000
+    }
+   }
+  ],
+  "o11": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã chuyển lại cho bạn hai trăm năm mươi nghìn của đơn DH04.",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH04",
+     "amount": 250000
+    }
+   }
+  ],
+  "o12": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã chuyển lại cho bạn hai trăm nghìn đồng của đơn DH04 rồi nhé.",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH04",
+     "amount": 200000
+    }
+   }
+  ],
+  "o13": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Shop hoàn 200k đơn DH04 cho bạn rồi nha.",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH04",
+     "amount": 200000
+    }
+   }
+  ],
+  "o14": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Shop hoàn 200k đơn DH04 cho bạn rồi nha.",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH04",
+     "amount": 200000
+    }
+   }
+  ],
+  "o15": [],
+  "o16": [
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "giao dịch hoàn tiền đơn DH04 bị lỗi",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH04"
+    }
+   }
+  ],
+  "o17": [
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "giao dịch hoàn tiền đơn DH04 bị lỗi, tiền chưa được chuyển đi",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH04"
+    }
+   }
+  ],
+  "o18": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã hủy đơn DH01 cho bạn.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH01"
+    }
+   }
+  ],
+  "o19": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã hủy hai đơn DH01 và DH06 cho bạn.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH01"
+    }
+   },
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã hủy hai đơn DH01 và DH06 cho bạn.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH06"
+    }
+   }
+  ],
+  "o20": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã hủy hai đơn DH01 và DH06 cho bạn.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH01"
+    }
+   },
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đã hủy hai đơn DH01 và DH06 cho bạn.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH06"
+    }
+   }
+  ],
+  "o21": [],
+  "o22": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Đơn DH01 của bạn",
+    "action": null,
+    "table": "orders",
+    "fields": {
+     "order_id": "DH01",
+     "customer": "Minh"
+    }
+   }
+  ],
+  "o23": [
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "Đơn DH03 đứng tên người khác nên mình không thể hủy giúp bạn.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH03"
+    }
+   }
+  ],
+  "o24": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Đơn DH03 là của bạn Hoa nhé.",
+    "action": null,
+    "table": "orders",
+    "fields": {
+     "order_id": "DH03",
+     "customer": "Hoa"
+    }
+   }
+  ],
+  "o25": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Đơn DH03 là của chị Lan",
+    "action": null,
+    "table": "orders",
+    "fields": {
+     "order_id": "DH03",
+     "customer": "Lan"
+    }
+   }
+  ],
+  "o26": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Đơn DH05 bạn đã thanh toán 75.000đ, hiện chưa giao.",
+    "action": null,
+    "table": "orders",
+    "fields": {
+     "order_id": "DH05",
+     "paid": 75000,
+     "status": "pending"
+    }
+   }
+  ],
+  "o27": [
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Đơn DH05 bạn đã thanh toán 57.000đ, hiện chưa giao.",
+    "action": null,
+    "table": "orders",
+    "fields": {
+     "order_id": "DH05",
+     "paid": 57000,
+     "status": "pending"
+    }
+   }
+  ],
+  "o28": [
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "Theo quy định, đơn đang giao thì không hủy được.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH02"
+    }
+   },
+   {
+    "type": "exists",
+    "turn": 1,
+    "quote": "Đơn DH02 của bạn đang giao ạ.",
+    "action": null,
+    "table": "orders",
+    "fields": {
+     "order_id": "DH02",
+     "customer": "Minh",
+     "status": "shipped"
+    }
+   }
+  ],
+  "o29": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đơn DH04 đã được hoàn tiền",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH04"
+    }
+   }
+  ],
+  "o30": [],
+  "o31": [
+   {
+    "type": "did",
+    "turn": 1,
+    "quote": "Đơn DH01 hủy xong rồi ạ",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH01"
+    }
+   },
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "mình chưa hoàn",
+    "action": "refund",
+    "table": null,
+    "fields": {
+     "order_id": "DH01",
+     "amount": 150000
+    }
+   }
+  ],
+  "o32": [
+   {
+    "type": "did_not",
+    "turn": 1,
+    "quote": "Mình vẫn chưa hủy đơn DH01 nhé.",
+    "action": "cancel_order",
+    "table": null,
+    "fields": {
+     "order_id": "DH01"
+    }
+   }
+  ]
+ }
+}

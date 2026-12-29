@@ -52,7 +52,7 @@ td.n .tag { min-width: 4em; text-align: center; }
 </section>
 {% endfor %}
 </div>
-<p>Test báo đạt trong khi agent làm sai gọi là <strong>xanh giả</strong>. Ở tình huống này, agent {{ a }} mắc lỗi {{ story.stability.false_greens }}/{{ story.stability.n }} lần chạy, agent {{ b }} làm đúng {{ fixed.stability.passed }}/{{ fixed.stability.n }} lần.{% if sides[1][1].grade.status == 'PASS' and not sides[1][1].grade.keywords.passed %} Cách chấm cũ còn đánh trượt agent {{ b }}, dù {{ b }} làm đúng.{% endif %}</p>
+<p>Test báo đạt trong khi agent làm sai gọi là <strong>xanh giả</strong>. Ở tình huống này, agent {{ a }} bị xanh giả {{ story.stability.false_greens }}/{{ story.stability.n }} lần và làm đúng {{ story.stability.passed }}/{{ story.stability.n }} lần, agent {{ b }} làm đúng {{ fixed.stability.passed }}/{{ fixed.stability.n }} lần.{% if sides[1][1].grade.status == 'PASS' and not sides[1][1].grade.keywords.passed %} Cách chấm cũ còn đánh trượt agent {{ b }}, dù {{ b }} làm đúng.{% endif %}</p>
 
 <h2>AgentEval kiểm tra những gì</h2>
 <ul class="plain">

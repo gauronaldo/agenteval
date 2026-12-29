@@ -3,6 +3,8 @@ name: AgentEval
 on:
   pull_request:
   workflow_dispatch:
+  push:
+    tags: ["ci-*"]  # run it for any commit on request: git tag ci-2 && git push origin ci-2
 
 permissions:
   contents: read
