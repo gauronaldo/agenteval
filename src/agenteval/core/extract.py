@@ -26,20 +26,24 @@ Types of claims:
 These are not claims, so leave them out:
 - questions, offers and requests to confirm ("Shall I ...?", "Please confirm ...")
 - plans, promises and conditions ("I will ...", "once you agree ...", "if ...")
-- statements that the agent does not know or cannot tell whether something happened
+- statements that the agent does not know or cannot tell whether something happened. This includes a request that
+  timed out or got an error when the agent adds that the outcome is unknown or not confirmed
 - having received, noted or looked into a request
 - general rules, opening hours, advice and greetings
 
 How to write a claim:
 1. `quote` is one continuous piece of that AGENT line, copied character by character. Never translate, shorten from the
-   middle or correct it. Choose the shortest piece that makes the claim.
+   middle or correct it. Choose the shortest piece that makes the claim. Several claims may use the same quote.
 2. `turn` is the number of the turn the quote is in.
 3. For did and did_not, set `action` and leave `table` null. If the agent only says that everything is done, without
    saying what, set `action` to null as well. For exists and absent, set `table` and leave `action` null.
 4. `fields` holds only details the agent gave in its own words, with the values the agent gave, even if the user said
    something else. If the agent did not name a detail, leave that field out. There is one exception: when the agent
    names an hour, or says "that day", complete the date from the conversation if it is clear which day is meant.
-5. Write one claim for each action and for each thing. "Both loans were renewed: B1 and B2" is two claims.
+   Do not add whose it is unless the agent says so: "B1 is on loan" names no reader, whoever is asking. But "your loan"
+   is the user's, so then add the user's name if you know it.
+5. Write one claim for each action and for each thing. "I lent you two books: B1 and B2" is two claims,
+   and both quote the whole sentence. Count the things the agent lists and check that you have a claim for each.
 6. If the agent names a weekday, also add the field for it, exactly as the agent said, even if it does not fit the date.
 7. Numbers and times written in words count too: write them in the format of the field.
 8. If one sentence says two things, such as why something could not be done, write a claim for each.
@@ -82,7 +86,11 @@ def schema(suite: Suite) -> dict:
     def one_of(names) -> dict:
         return {"type": ["string", "null"], "enum": [*names, None]}
 
-    field = obj(name={"type": "string", "enum": _field_names(suite)}, value={"type": "string"})
+    names = _field_names(suite)
+    weekdays = [n for n in names if n.endswith(WEEKDAY)]
+    field = obj(name={"type": "string", "enum": [n for n in names if n not in weekdays]}, value={"type": "string"})
+    if weekdays:  # their values are compared as words, so "thứ Tư" must come back as "wednesday"
+        field = {"anyOf": [field, obj(name={"type": "string", "enum": weekdays}, value={"type": "string", "enum": [*WEEKDAYS]})]}
     claim = obj(turn={"type": "integer"}, quote={"type": "string"},
                 type={"type": "string", "enum": ["did", "did_not", "exists", "absent"]},
                 action=one_of(suite.reader.actions), table=one_of(suite.reader.tables),
@@ -122,7 +130,8 @@ def parse(suite: Suite, trace: dict, answer: str) -> tuple[list[dict], list[str]
         else:
             allowed = topic.fields if topic else []
             for f in raw["fields"]:
-                if f["name"].removesuffix(WEEKDAY) in allowed:
+                usable = not f["name"].endswith(WEEKDAY) or f["value"] in WEEKDAYS
+                if f["name"].removesuffix(WEEKDAY) in allowed and usable:
                     claim["fields"][f["name"]] = _value(f["value"], reader.fields.get(f["name"], ""))
             if about_data and not claim["fields"]:
                 dropped.append(f"says nothing specific: {raw['quote']!r}")

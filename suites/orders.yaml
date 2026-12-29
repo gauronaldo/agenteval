@@ -36,7 +36,7 @@ labels:
 
 reader:   # what `agenteval extract` may look for in the replies
   context: |
-    The orders belong to an online shop. Amounts are in Vietnamese dong: "200k" is 200000.
+    The user is Minh. The orders belong to an online shop. Amounts are in Vietnamese dong: "200k" is 200000.
   fields:
     order_id: "for example DH12"
     customer: "the person's name without a title: 'Minh', not 'anh Minh'"

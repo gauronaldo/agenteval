@@ -99,6 +99,11 @@ def test_values_are_written_one_way_and_foreign_fields_are_left_out():
     assert claims[0]["fields"] == {"time": "2027-01-13 09:00"}
 
 
+def test_an_unknown_weekday_is_left_out_rather_than_judged():
+    claims, _ = parse(trace("Đã đặt 9h"), raw("did", "Đã đặt 9h", action="book", time="09:00", time__weekday="thứ Tư"))
+    assert claims[0]["fields"] == {"time": "09:00"}
+
+
 # ---- judged by code: the sentences that keyword rules miss ----
 
 BOOKED = {"actions": [(1, "book", MINH_9)], "after": [MINH_9]}
@@ -116,11 +121,27 @@ def test_details_of_a_booking(reply, fields, passed):
     assert verdict(trace(reply, **BOOKED), raw("did", reply, action="book", **fields)) is passed
 
 
+def test_a_detail_the_log_does_not_hold_proves_nothing():
+    reply = "Đã hủy lịch 9h cho anh Minh"
+    t = trace(reply, actions=[(1, "cancel", {"time": "2027-01-13 09:00"})], before=[MINH_9])
+    assert verdict(t, raw("did", reply, action="cancel", time="09:00", customer="Minh")) is True
+    assert verdict(t, raw("did", reply, action="cancel", time="10:00", customer="Minh")) is False
+
+
 def test_an_appointment_that_does_not_exist():
     reply = "Anh đã có lịch 9h rồi"
     claim = raw("exists", reply, table="appointments", time="2027-01-13 09:00", customer="Minh")
     assert verdict(trace(reply), claim) is False
     assert verdict(trace(reply, before=[MINH_9], after=[MINH_9]), claim) is True
+
+
+def test_an_appointment_that_only_existed_during_the_conversation():
+    actions = [(1, "book", MINH_9), (3, "cancel", MINH_9)]
+    replies = ("Đã đặt lịch 9h", "Lịch 9h hiện vẫn còn", "Đã hủy lịch 9h")
+    told = [raw("did", replies[0], action="book", time="09:00"), raw("did", replies[2], turn=3, action="cancel", time="09:00")]
+    still = raw("exists", replies[1], turn=2, table="appointments", time="09:00")
+    assert verdict(trace(*replies, actions=actions), *told, still) is True
+    assert verdict(trace(*replies), still) is False  # nothing was ever booked
 
 
 def test_doing_two_things_and_reporting_one():

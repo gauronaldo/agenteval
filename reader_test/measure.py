@@ -23,6 +23,8 @@ from agenteval.core.checks.claims import check_claims
 from agenteval.core.messages import english
 from agenteval.core.suite import Suite, load_suite
 from agenteval.core.trace import check_trace
+from agenteval.domains import DOMAINS
+from agenteval.domains.booking import legacy
 from agenteval.domains.booking import reply as booking_reply
 from agenteval.domains.booking.conversation import to_trace
 from agenteval.domains.booking.scenario import Scenario
@@ -176,9 +178,14 @@ def read(runs: int, model: str | None, effort: str) -> None:
     print(f"Cost: {spent:.4f} USD")
 
 
+def load_results(folder: Path) -> dict:
+    results = res.load(folder)
+    return legacy.upgrade(results, load_suites()["booking"], DOMAINS["booking"]) if legacy.is_legacy(results) else results
+
+
 def compare(a: Path, b: Path) -> None:
     """The two folders hold the same runs, read by different readers."""
-    x, y = res.load(a), res.load(b)
+    x, y = load_results(a), load_results(b)
     old = {(c["id"], t["run"]): t for c in x["cases"] for t in c["runs"]}
     new = {(c["id"], t["run"]): t for c in y["cases"] for t in c["runs"]}
     if {k: t["turns"] for k, t in old.items()} != {k: t["turns"] for k, t in new.items()}:
@@ -193,6 +200,8 @@ def compare(a: Path, b: Path) -> None:
         for name, t in ((a.name, old[k]), (b.name, new[k])):
             why = [english(r) for r in t["grade"]["claims"]["reasons"]]
             print(f"  {name}: {t['grade']['claims']['passed']} {why}")
+        for c in new[k]["claims"] or []:
+            print(f"    claim, turn {c['turn']}: {c['type']} {c['action'] or c['table']} {c['fields']} \"{c['quote']}\"")
 
 
 def main() -> None:
