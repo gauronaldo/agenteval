@@ -2,9 +2,9 @@
 
 An AI agent can say "your refund is done" while the money went out twice. A test that only reads the reply passes: a **false green**. AgentEval grades an agent by the real data and by what it really did, then checks whether its words match.
 
-You record what your agent did, describe the right outcome in a YAML file, and run one command. It works for any agent that acts through tools, in any framework, because it only reads a trace. It has been tried on two examples: an agent that books clinic appointments and an agent that handles shop orders.
+You record what your agent did, describe the right outcome in a YAML file, and run one command. It works for any agent that acts through tools, in any framework, because it only reads a trace. It has been tried on two examples written for it, an agent that books clinic appointments and an agent that handles shop orders, and on [an agent that somebody else wrote](examples/tau_retail).
 
-The examples serve Vietnamese customers, so the conversations and the HTML reports are in Vietnamese. The code and the command line are in English.
+The two examples serve Vietnamese customers, so the conversations and the HTML reports are in Vietnamese. The code and the command line are in English.
 
 ## Install
 
@@ -153,6 +153,17 @@ The expected results were committed before any LLM ran on these cases. `gpt-6-lu
 
 The results are in [runs/orders_naive](runs/orders_naive). [docs/demo_orders.html](docs/demo_orders.html) and [docs/demo_booking.html](docs/demo_booking.html) tell the story of each example on one page, in Vietnamese.
 
+## An agent from outside: tau-bench
+
+tau-bench (Sierra, MIT license) publishes 1,380 conversations of its own shop agent, run by GPT-4o and Claude 3.5 Sonnet, with a score for each. A script turns them into traces; `core/` was not changed and no LLM is called.
+
+- Where tau-bench scored a task by its data, AgentEval gives the same verdict in 920 of 921 runs. The one difference comes from a field that tau-bench renamed later.
+- For tasks that also require certain words, the published scores depend on the words alone. 103 of the 915 published passes left data that differs from tau-bench's own answer key. Its authors fixed this scoring in November 2024.
+- Such a difference is not always the agent's fault. Of GPT-4o's 27, read one by one, 14 are mistakes of the agent; in the others the simulated customer strayed or left early, or only the reason for a cancellation differs.
+- The agent's words were not graded.
+
+[examples/tau_retail](examples/tau_retail) has the script, the full results and their limits.
+
 ## Run the examples
 
 ```bash
@@ -195,7 +206,8 @@ agenteval demo runs/v1 runs/v2                                                  
 
 - It finds the mistakes that your cases, rules and expected results describe, not every mistake.
 - Core treats a statement about the data as true if it was true before or after the conversation, because other people may change the data in between.
-- The customers and the systems in both examples are simulated.
+- The customers and the systems are simulated in all examples, tau-bench included. It has not been tried on an agent with real customers.
+- A simulated customer may stray from its script. The check against the expected data then fails although the agent did what it was asked.
 
 ## Layout
 
@@ -207,7 +219,7 @@ src/agenteval/
 ├── llm.py       the OpenAI calls
 └── cli.py       arguments and printing only
 suites/          booking.yaml, orders.yaml
-examples/        traces of an agent from outside
+examples/        tickets/ to copy from, tau_retail/ for an agent from outside
 reader_test/     labelled replies and the script that measures readers
 ```
 
