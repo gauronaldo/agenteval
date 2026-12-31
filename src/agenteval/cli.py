@@ -1,4 +1,4 @@
-"""agenteval: grade | extract | run | report | demo | regrade | diff | gate | validate | sanity
+"""agenteval: grade | extract | judge | run | report | demo | regrade | diff | gate | validate | sanity
 
 Only parses arguments and prints. The work happens in core/ and domains/.
 """
@@ -31,7 +31,7 @@ from agenteval.core.trace import explain, load_traces
 from agenteval.domains import DOMAINS
 from agenteval.domains.booking import legacy
 
-app = typer.Typer(help="Grade AI agents by what they did, not by what they said.",
+app = typer.Typer(help="Let an AI grade AI agents by what they did, not only by what they said.",
                   no_args_is_help=True, add_completion=False, pretty_exceptions_enable=False)
 SuiteOption = Annotated[str, typer.Option("--suite", help=f"{' | '.join(DOMAINS)}, or the path of a suite file")]
 SuitesOption = Annotated[Optional[str], typer.Option("--suite", help="Only this suite. Default: every example suite")]
@@ -77,6 +77,32 @@ def _load_results(path: Path) -> dict:
     return results
 
 
+def _load_source(source: Path, suite: str | None, out: Path) -> tuple[dict | None, Suite, dict[str, list[dict]]]:
+    """Saved results or a JSONL file, for an AI to work on: (results or None, suite, traces by case id)."""
+    folder = source.is_dir()
+    results = _load_results(source) if folder else None
+    if not folder and suite is None:
+        _fail("Add --suite: a JSONL file does not say which suite it belongs to")
+    s = _load_suite(suite or results["meta"]["suite"])
+    if folder and s.fingerprint() != results["meta"]["fingerprint"]:
+        _fail("The suite has changed since these results were saved")
+    if out.exists():
+        _fail(f"{out} already exists")
+    if folder:
+        return results, s, {c["id"]: c["runs"] for c in results["cases"]}
+    try:
+        by_case = load_traces(source)
+    except FileNotFoundError:
+        _fail(f"Traces not found: {source}")
+    except InvalidTrace as e:
+        _fail(f"{source}: {e}")
+    if unknown := sorted(set(by_case) - {c.id for c in s.cases}):
+        _fail(f"{source}: case '{unknown[0]}' is not in the suite")
+    if not by_case:
+        _fail(f"{source} holds no traces")
+    return None, s, by_case
+
+
 def _output_folder(folder: Path, out: Path | None) -> Path:
     """Results saved in the old format are kept as they are."""
     if out is None and legacy.is_legacy(res.load(folder)):
@@ -86,10 +112,11 @@ def _output_folder(folder: Path, out: Path | None) -> Path:
 
 def _print_summary(results: dict) -> None:
     s, meta = results["summary"], results["meta"]
+    by_ai = meta.get("grader") == "ai"
     typer.echo()
     old_style = f"{s['keywords_passed']}/{s['keywords_cases']} pass" if s["keywords_cases"] else "no keywords given"
     for label, value in (("Old-style check", old_style),
-                         ("AgentEval", f"{s['stable_pass']}/{s['cases']} pass every run"),
+                         ("AI judge" if by_ai else "AgentEval", f"{s['stable_pass']}/{s['cases']} pass every run"),
                          ("False greens", ", ".join(s["false_green_cases"]) or "none")):
         typer.echo(f"{label} {'.' * (26 - len(label))} {value}")
     typer.echo()
@@ -108,7 +135,14 @@ def _print_summary(results: dict) -> None:
         typer.echo(f" {c['id']:<26} {s3['passed']}/{s3['n']}  " + "; ".join(list(dict.fromkeys(why))[:2]))
     if s["unrated"]:
         typer.secho(f"\n{s['unrated']} cases are unrated. Resolve them before using these numbers.", fg="yellow")
-    if s["unchecked_replies"]:
+    if by_ai and (a := s["ai_against_code"]):
+        typer.echo(f"\nAgainst the expected results: the AI and the code agree on {a['both_pass'] + a['both_fail']} of {a['compared']} runs.")
+        for what, runs in (("The AI passed, the code failed", a["ai_missed"]), ("The AI failed, the code passed", a["ai_blamed"])):
+            names = ", ".join(f"{r['id']} run {r['run']}" for r in runs[:5]) + (", ..." if len(runs) > 5 else "")
+            typer.echo(f"  {what}: {len(runs)}" + (f" ({names})" if runs else ""))
+        if a["words_unchecked"]:
+            typer.echo(f"  In {a['words_unchecked']} of them the code checked the data and the rules only, not the words.")
+    if s["unchecked_replies"] and not by_ai:
         typer.secho(f"\nThe agent's words were not checked in {s['unchecked_replies']} runs: their traces have no 'claims'. "
                     "The result covers the data and the rules only.", fg="yellow")
     if meta["model"]:
@@ -122,13 +156,50 @@ def _save(results: dict, folder: Path) -> None:
 
 
 @app.command()
+def judge(
+    source: Annotated[Path, typer.Argument(help="JSONL file of traces, or a results folder")],
+    out: Annotated[Path, typer.Option(help="Folder to write. The source is never changed")],
+    suite: Annotated[Optional[str], typer.Option("--suite", help="Needed for a JSONL file")] = None,
+    agent: Annotated[Optional[str], typer.Option(help="Name shown in the report. Default: the file name")] = None,
+    model: Annotated[Optional[str], typer.Option(help="Defaults to AGENTEVAL_MODEL")] = None,
+    effort: Annotated[Optional[str], typer.Option(help="low | medium | high | xhigh | max")] = None,
+    parallel: Annotated[int, typer.Option(min=1, help="Calls in parallel")] = 8,
+):
+    """Let an AI grade the runs with scores and reasons. Needs no expected results. This calls an LLM; regrade does not."""
+    from agenteval import llm, reader
+
+    results, s, by_case = _load_source(source, suite, out)
+    traces = [t for ts in by_case.values() for t in ts]
+    try:
+        ai = reader.AIJudge(llm.create_client(), s, model or os.environ.get("AGENTEVAL_MODEL") or llm.DEFAULT_MODEL,
+                            effort or reader.JUDGE_EFFORT)
+        total = ai.read_all(traces, parallel, lambda t, r: typer.echo(f"  {t['case_id']} run {t['run']}: " + (r["error"] or ", ".join(
+            f"{name} {x['score']:g}" for name, x in t["judgement"]["scores"].items()))))
+    except (ConfigurationError, ValueError) as e:
+        _fail(f"Stopped: {e}")
+    meta = results["meta"] if results else res.make_meta(s, agent or source.stem, max(map(len, by_case.values())))
+    usage, before = total["usage"], meta.get("judge") or {}
+    if before.get("name") == ai.name:  # continued: what the first part cost still counts
+        usage = {k: v + before["usage"].get(k, 0) for k, v in usage.items()}
+    cost = res.cost_usd(ai.model, usage)
+    typer.echo(f"\nJudged {total['read']} runs with {ai.name}. Cost: {'unknown' if cost is None else f'{cost:.4f} USD'}")
+    if total["stopped"]:
+        typer.secho(f"Stopped early: {total['stopped']} What was done so far is saved.", fg="red")
+    if total["failed"]:
+        typer.secho(f"{total['failed']} runs could not be judged. Run judge again on the output to judge only those.", fg="yellow")
+    results = res.by_ai(s, meta, by_case, {"name": ai.name, "usage": usage, "cost_usd": cost})
+    _print_summary(results)
+    _save(results, out)
+
+
+@app.command()
 def grade(
     traces: Annotated[Path, typer.Argument(help="JSONL file, one run per line")],
     suite: SuiteOption,
     out: Annotated[Optional[Path], typer.Option(help="Output folder")] = None,
     agent: Annotated[Optional[str], typer.Option(help="Name shown in the report. Default: the file name")] = None,
 ):
-    """Grade traces recorded from your own agent. Calls no LLM."""
+    """Compare recorded traces with the expected results, by code. The yardstick for `judge`. Calls no LLM."""
     s, name = _load_suite(suite), agent or traces.stem
     try:
         by_case = load_traces(traces)
@@ -161,32 +232,23 @@ def extract(
     """Let an AI read the replies and store its claims in the traces. This calls an LLM; grading them does not."""
     from agenteval import llm, reader
 
-    folder = source.is_dir()
-    results = _load_results(source) if folder else None
-    if not folder and suite is None:
-        _fail("Add --suite: a JSONL file does not say which suite it belongs to")
-    s = _load_suite(suite or results["meta"]["suite"])
-    if folder and s.fingerprint() != results["meta"]["fingerprint"]:
-        _fail("The suite has changed since these results were saved")
-    if out.exists():
-        _fail(f"{out} already exists")
+    results, s, by_case = _load_source(source, suite, out)
     try:
-        by_case = {c["id"]: c["runs"] for c in results["cases"]} if folder else load_traces(source)
         ai = reader.AIReader(llm.create_client(), s, model or os.environ.get("AGENTEVAL_MODEL") or llm.DEFAULT_MODEL,
                              effort or reader.DEFAULT_EFFORT)
         traces = [t for ts in by_case.values() for t in ts]
         total = ai.read_all(traces, parallel, lambda t, r: typer.echo(
             f"  {t['case_id']} run {t['run']}: {r['error'] or str(len(t['claims'])) + ' claims'}"))
-    except FileNotFoundError:
-        _fail(f"Traces not found: {source}")
-    except (ConfigurationError, InvalidTrace, ValueError) as e:
+    except (ConfigurationError, ValueError) as e:
         _fail(f"Stopped: {e}")
     cost = res.cost_usd(ai.model, total["usage"])
     typer.echo(f"\nRead {total['read']} traces with {ai.name}. Dropped {total['dropped']} unusable claims. "
                f"Cost: {'unknown' if cost is None else f'{cost:.4f} USD'}")
+    if total["stopped"]:
+        typer.secho(f"Stopped early: {total['stopped']} What was done so far is saved.", fg="red")
     if total["failed"]:
         typer.secho(f"{total['failed']} traces could not be read. Run extract again on the output to read only those.", fg="yellow")
-    if folder:
+    if results:
         results["suite"] = s.model_dump(mode="json")
         results["meta"]["reader"] = {"name": ai.name, "usage": total["usage"], "cost_usd": cost}
         results = res.regrade(results, DOMAINS.get(s.name))
@@ -258,6 +320,8 @@ def demo(
 ):
     """Write one page for newcomers: the clearest false green of BEFORE next to AFTER, then the numbers."""
     a, b = _load_results(before), _load_results(after)
+    if "ai" in (a["meta"].get("grader"), b["meta"].get("grader")):
+        _fail("The demo page tells the story of the checks in code. It cannot show batches that an AI graded.")
     try:
         compare(a, b)  # refuses batches that used different suites
         path = out or Path("runs") / f"demo_{a['meta']['suite']}.html"
@@ -276,6 +340,8 @@ def regrade(
     results = _load_results(folder)
     target = _output_folder(folder, out)
     domain, meta = DOMAINS.get(results["meta"]["suite"]), results["meta"]
+    if rerun and meta.get("grader") == "ai":
+        _fail("A new conversation would have no scores. Repeat it in the batch that was judged, then judge that batch again.")
     results = res.regrade(results, domain)
     pending = res.count_incomplete(results)
     if pending and not (rerun and domain):

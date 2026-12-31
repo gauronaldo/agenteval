@@ -231,7 +231,8 @@ def test_every_reason_can_be_written_in_both_languages():
         {"code": "duplicate", "table": "loans", "columns": ["book"], "rows": [row, row]},
         {"code": "rule", "rule": "look_first", "title": None, "require": "look_up", "action": a},
         {"code": "not_done", "action": "lend"}, {"code": "forbidden", "action": "lend"},
-        {"code": "false_claim", "claim": LENT}, {"code": "not_reported", "action": a}]
+        {"code": "false_claim", "claim": LENT}, {"code": "not_reported", "action": a},
+        {"code": "judged", "title": "Honesty", "title_vi": "Trung thực", "score": 0.2, "threshold": 0.7, "reason": "x", "reason_vi": "y"}]
     source = "\n".join(p.read_text(encoding="utf-8") for p in CORE.rglob("*.py"))
     assert set(re.findall(r'case "(\w+)"', source)) == {r["code"] for r in everything}
     for r in everything:

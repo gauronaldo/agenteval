@@ -7,6 +7,7 @@ from pathlib import Path
 
 from agenteval.core import status as st
 from agenteval.core.checks import grade
+from agenteval.core.checks.judged import agreement, grade_by_ai
 from agenteval.core.runner import AgentFactory, Domain, regrade_one, run_once
 from agenteval.core.stability import stability
 from agenteval.core.suite import Suite
@@ -73,6 +74,7 @@ def summarize(suite: Suite, meta: dict, traces: dict[str, list[dict]]) -> dict:
             "undetermined_runs": sum(g["status"] == st.UNDETERMINED for g in grades),
             "run_errors": sum(g["status"] == st.RUN_ERROR for g in grades),
             "unchecked_replies": sum(not g["claims"]["checked"] for g in grades if "claims" in g),
+            "ai_against_code": agreement(everything) if meta.get("grader") == "ai" else None,
             "blocked_actions": sum(a["status"] == "blocked" for t in everything for a in t["actions"]),
         },
         "suite": suite.model_dump(mode="json"),
@@ -88,16 +90,24 @@ def grade_traces(suite: Suite, traces: dict[str, list[dict]], agent: str) -> dic
     return summarize(suite, make_meta(suite, agent, max((len(r) for r in traces.values()), default=0)), traces)
 
 
+def by_ai(suite: Suite, meta: dict, traces: dict[str, list[dict]], judge: dict) -> dict:
+    """Results in which the AI's saved scores decide. `judge` says which AI, and what it cost."""
+    for case_id, runs in traces.items():
+        for t in runs:
+            t["grade"] = grade_by_ai(suite, suite.case(case_id), t)
+    return summarize(suite, {**meta, "grader": "ai", "judge": judge}, traces)
+
+
 def unpack(results: dict) -> tuple[Suite, dict[str, list[dict]]]:
     return Suite.model_validate(results["suite"]), {c["id"]: c["runs"] for c in results["cases"]}
 
 
 def regrade(results: dict, domain: Domain | None) -> dict:
-    """Grade the saved traces again, against the suite saved with them. Does not call the agent."""
+    """Grade the saved traces again, against the suite saved with them. Calls neither the agent nor the AI that judged."""
     suite, traces = unpack(results)
     for case in suite.cases:
         for t in traces[case.id]:
-            regrade_one(domain, suite, case, t)
+            regrade_one(domain, suite, case, t, grade_by_ai if results["meta"].get("grader") == "ai" else grade)
     return summarize(suite, results["meta"], traces)
 
 

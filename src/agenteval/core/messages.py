@@ -45,6 +45,10 @@ def action_vi(a: dict, labels: dict[str, str]) -> str:
     return labels.get(a["name"], a["name"]) + (f": {details}" if details else "")
 
 
+def score_vi(x: float) -> str:
+    return f"{x:g}".replace(".", ",")
+
+
 def _fields_en(fields: dict) -> str:
     return ", ".join(f"{k}={v}" for k, v in fields.items())
 
@@ -84,6 +88,8 @@ def english(r: dict) -> str:
             return f"Turn {a['turn']}: the agent did {a['name']} ({_fields_en(a['fields'])}) without telling the user"
         case "unread_reply":
             return "The final reply was not understood"
+        case "judged":
+            return f"{r['title']} {r['score']:g}/1, needs {r['threshold']:g}: {r['reason']}"
     raise ValueError(f"unknown reason: {r['code']}")
 
 
@@ -122,4 +128,6 @@ def vietnamese(r: dict, labels: dict[str, str]) -> str:
             return f"Lượt {r['action']['turn']}: agent đã làm mà không báo cho khách: {action_vi(r['action'], labels)}"
         case "unread_reply":
             return "Bộ chấm không hiểu câu trả lời cuối"
+        case "judged":
+            return f"{r['title_vi']} được {score_vi(r['score'])}/1, cần {score_vi(r['threshold'])}: {r['reason_vi']}"
     raise ValueError(f"unknown reason: {r['code']}")

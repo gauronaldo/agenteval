@@ -34,6 +34,7 @@ class Action(Strict):
     fields: dict[str, Any] = {}
     by: Literal["agent", "user", "others"] = "agent"  # "user" for things like consent, "others" for other people
     tool: str | None = None  # shown in the report
+    answer: str | None = None  # what the tool told the agent. Only the AI judge reads it: it can be wrong, see `status`
 
 
 class Claim(Strict):
@@ -59,6 +60,18 @@ class ReplyVerdict(Strict):
     read_as: dict | None = None
 
 
+class Score(Strict):
+    score: float = Field(ge=0, le=1)
+    reason: str
+    reason_vi: str
+
+
+class Judgement(Strict):
+    """What an AI made of the whole run."""
+    by: str  # the model, its effort and a hash of the question
+    scores: dict[str, Score]
+
+
 class Trace(Strict):
     case_id: str
     run: int = 1
@@ -70,6 +83,7 @@ class Trace(Strict):
     claims: list[Claim] | None = None  # None: nobody extracted claims
     read_by: str | None = None  # the AI that extracted `claims`; grading again keeps them
     reply: ReplyVerdict | None = None
+    judgement: Judgement | None = None  # None: no AI has judged this run
     outdated: dict | None = None  # why the conversation has to be run again
     interrupted: dict | None = None  # why it may have stopped early through no fault of the agent
     run_error: str | None = None

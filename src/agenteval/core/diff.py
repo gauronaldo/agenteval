@@ -15,6 +15,11 @@ class NotComparable(Exception):
 def _check(a: dict, b: dict) -> list[str]:
     if a["meta"]["fingerprint"] != b["meta"]["fingerprint"]:
         raise NotComparable("These batches used different suites, so they cannot be compared. Run both again.")
+    judges = [(r["meta"].get("judge") or {}).get("name") for r in (a, b)]
+    if a["meta"].get("grader") != b["meta"].get("grader"):
+        raise NotComparable("One batch was graded by code and the other by an AI, so they cannot be compared.")
+    if judges[0] != judges[1]:
+        raise NotComparable(f"These batches were judged differently: {judges[0]} versus {judges[1]}. Judge both the same way.")
     return [f"Different {label}: {a['meta'][k]} versus {b['meta'][k]}"
             for k, label in (("model", "model"), ("effort", "effort"), ("runs", "number of runs"))
             if a["meta"][k] != b["meta"][k]]

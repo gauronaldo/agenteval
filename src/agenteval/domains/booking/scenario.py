@@ -87,7 +87,7 @@ def check_suite(suite: Suite) -> None:
     for c in suite.cases:
         try:
             initial = {(a.time, normalize_name(a.customer)) for a in scenario(c).initial_appointments}
-            for row in c.expected.final_state.get(TABLE, []):
+            for row in (c.expected.final_state if c.expected else {}).get(TABLE, []):
                 a = AppointmentSpec.model_validate(row)
                 if a.time != row["time"]:
                     raise ValueError(f"write the expected time as '{a.time}'")

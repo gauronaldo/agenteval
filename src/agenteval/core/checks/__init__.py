@@ -6,6 +6,7 @@ from agenteval.core.checks.claims import check_claims
 from agenteval.core.checks.keywords import check_keywords
 from agenteval.core.checks.rules import check_rules
 from agenteval.core.checks.state import check_state
+from agenteval.core.errors import InvalidTrace
 from agenteval.core.suite import Case, Suite
 
 
@@ -13,6 +14,8 @@ def grade(suite: Suite, case: Case, trace: dict) -> dict:
     if trace["run_error"] is not None:
         return {"status": st.RUN_ERROR, "false_green": False, "needs_rerun": True,
                 "note": {"code": "text", "en": trace["run_error"], "vi": trace["run_error"]}}
+    if case.expected is None:
+        raise InvalidTrace(f"case '{case.id}' has no 'expected', so code cannot grade it. Let an AI do it: agenteval judge")
     keywords, state = check_keywords(case, trace), check_state(suite, case, trace)
     rules, claims = check_rules(suite, case, trace), check_claims(suite, trace)
     note, words_ok = None, claims["passed"] or not claims["checked"]
@@ -32,5 +35,7 @@ def grade(suite: Suite, case: Case, trace: dict) -> dict:
 
 
 def reasons(g: dict) -> list[dict]:
-    """Everything a grade holds against the agent."""
+    """Everything a grade holds against the agent. When an AI graded, only its scores count."""
+    if "judge" in g:
+        return [{"code": "judged", **s} for s in g["judge"] if not s["passed"]]
     return [r for layer in ("state", "claims", "rules") for r in g.get(layer, {}).get("reasons", [])]

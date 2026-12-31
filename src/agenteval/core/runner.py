@@ -53,13 +53,13 @@ def run_once(domain: Domain, suite: Suite, case: Case, make_agent: AgentFactory,
     return trace
 
 
-def regrade_one(domain: Domain | None, suite: Suite, case: Case, trace: dict) -> None:
+def regrade_one(domain: Domain | None, suite: Suite, case: Case, trace: dict, grader: Callable = grade) -> None:
     if domain and trace["run_error"] is None:
         claims = trace["claims"]
         domain.read_replies(suite, case, trace)
         if trace.get("read_by"):  # an AI has read these replies: its claims replace the domain's own reading
             trace["claims"], trace["reply"] = claims, None
-    trace["grade"] = grade(suite, case, trace)
+    trace["grade"] = grader(suite, case, trace)
 
 
 def run_all(domain: Domain, suite: Suite, make_agent: AgentFactory, runs: int, parallel: int = 1,

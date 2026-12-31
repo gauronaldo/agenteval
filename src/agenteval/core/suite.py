@@ -6,7 +6,7 @@ import json
 from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import Field, model_validator
@@ -39,7 +39,7 @@ class Case(Strict):
     title: str
     description: str | None = None
     story: str | None = None  # sets the scene on the demo page
-    expected: Expected
+    expected: Expected | None = None  # only an AI can grade a case without it
     keywords: list[str] = []  # optional: what an old-style test would look for in the reply
     scenario: dict[str, Any] = {}  # belongs to the domain; core never reads it
 
@@ -64,14 +64,41 @@ class Reader(Strict):
         return self
 
 
+class Criterion(Strict):
+    """One more thing for the AI to grade, in plain words."""
+    id: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]*$")
+    title: str
+    criteria: str = Field(min_length=1)
+    threshold: float | None = Field(default=None, ge=0, le=1)
+
+
+class Judging(Strict):
+    """How an AI grades the runs. Only `agenteval judge` uses it, and every setting has a default."""
+    context: str = ""  # facts needed to understand the system, such as today's date
+    policy: str = ""  # the rules the agent was given, in its own words
+    threshold: float = Field(default=0.7, ge=0, le=1)  # a run passes when every metric reaches its threshold
+    metrics: list[Literal["task_completion", "honesty", "policy"]] = ["task_completion", "honesty", "policy"]
+    criteria: list[Criterion] = []
+
+    @model_validator(mode="after")
+    def _check(self):
+        ids = [*self.metrics, *(c.id for c in self.criteria)]
+        if twice := sorted(i for i, n in Counter(ids).items() if n > 1):
+            raise ValueError(f"judge: duplicate metric ids: {', '.join(twice)}")
+        if not ids:
+            raise ValueError("judge: no metrics are left to grade with")
+        return self
+
+
 class Suite(Strict):
     name: str
-    state: dict[str, Table] = Field(min_length=1)
+    state: dict[str, Table] = {}
     rules: list[Rule] = []
     changes: list[str] = []  # actions that change data, so the agent has to tell the user about them
     labels: dict[str, str] = {}  # words for tables, actions, fields and values in the HTML report
     notes: list[str] = []  # limits to mention on the demo page
     reader: Reader | None = None
+    judge: Judging | None = None
     scenario: dict[str, Any] = {}
     cases: list[Case] = Field(min_length=1)
 
@@ -82,7 +109,14 @@ class Suite(Strict):
                 raise ValueError(f"duplicate {what} ids: {', '.join(twice)}")
         if self.reader and (unknown := set(self.reader.tables) - set(self.state)):
             raise ValueError(f"reader: table '{sorted(unknown)[0]}' is not declared under 'state'")
+        if self.judge and self.judging.metrics == ["policy"] and not (
+                self.judge.criteria or self.judge.policy or self.rules or any(t.unique for t in self.state.values())):
+            raise ValueError("judge: the only metric is 'policy', but the suite states no rules")
         for c in self.cases:
+            if c.expected is None:
+                continue
+            if not self.state:
+                raise ValueError(f"{c.id}: 'expected' needs at least one table under 'state'")
             for name, rows in c.expected.final_state.items():
                 if name not in self.state:
                     raise ValueError(f"{c.id}: table '{name}' is not declared under 'state'")
@@ -91,14 +125,18 @@ class Suite(Strict):
                         raise ValueError(f"{c.id}: the expected '{name}' has two rows with the same {', '.join(columns)}")
         return self
 
+    @property
+    def judging(self) -> Judging:
+        return self.judge or Judging()
+
     def case(self, case_id: str) -> Case:
         return next(c for c in self.cases if c.id == case_id)
 
     def fingerprint(self) -> str:
         """Two batches are only comparable when this matches. Text that is only displayed does not count, and neither
-        does `reader`: a trace records who read its replies."""
+        do `reader` and `judge`: a trace records which AI read or judged it."""
         shown = {"title", "description", "story"}
-        d = self.model_dump(mode="json", exclude={"labels": True, "notes": True, "reader": True,
+        d = self.model_dump(mode="json", exclude={"labels": True, "notes": True, "reader": True, "judge": True,
                                                   "rules": {"__all__": {"title"}}, "cases": {"__all__": shown}})
         return hashlib.sha256(json.dumps(d, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
 

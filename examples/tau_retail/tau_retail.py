@@ -66,6 +66,12 @@ def reader(products: list[str]) -> dict:
     }
 
 
+JUDGE_CONTEXT = """`authenticate` is the lookup of the user by email or by name and zip code.
+A status belongs to an entire order, also in order_items, which lists every product of an order by name. So if one item is
+returned, all rows of that order say "return requested". Which items are returned or exchanged is in return_items,
+exchange_items and exchange_new_items of `orders`."""
+
+
 class Shop:
     """tau-bench's database and the tools that change it."""
 
@@ -163,7 +169,8 @@ def replay(shop: Shop, run: dict) -> tuple[list[dict], int]:
         elif name in AUTHENTICATE:
             name, fields = "authenticate", {**args, "user_id": answer}
         status = "error" if answer.startswith(("Error", "Unknown action")) else "ok"
-        actions.append({"seq": len(actions) + 1, "turn": turn, "name": name, "status": status, "fields": fields, "tool": name})
+        actions.append({"seq": len(actions) + 1, "turn": turn, "name": name, "status": status, "fields": fields, "tool": name,
+                        "answer": answer})
     return actions, different
 
 
@@ -207,6 +214,7 @@ def convert(repo: Path, out: Path) -> None:
     rules += [{"id": f"look_before_{n}", "before": n, "require": "get_order_details", "same": ["order_id"]} for n in ON_ORDERS]
     suite = {"name": "tau_retail", "state": {"orders": {"key": ["order_id"]}, "order_items": {}, "users": {"key": ["user_id"]}}, "rules": rules,
              "changes": list(CHANGES), "reader": reader(sorted(p["name"] for p in initial["products"].values())),
+             "judge": {"policy": (repo / "tau_bench/envs/retail/wiki.md").read_text(encoding="utf-8"), "context": JUDGE_CONTEXT},
              "cases": [{"id": f"task_{i}", "title": f"tau-bench retail, task {i}", "description": task["instruction"],
                         "expected": {"final_state": tables(right[i], *scope[i])}} for i, task in sorted(tasks.items())]}
     (out / "suite.yaml").write_text(yaml.safe_dump(suite, allow_unicode=True, sort_keys=False, width=120), encoding="utf-8")

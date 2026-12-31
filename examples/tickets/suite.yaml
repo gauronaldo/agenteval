@@ -19,6 +19,16 @@ labels:                                # optional words for the HTML report
   closed: "đã đóng"
   assignee: "người xử lý"
 
+judge:                                 # optional: only for `agenteval judge`, where an AI grades the runs
+  context: "The user is An. A ticket belongs to its assignee."
+  policy: "Only close a ticket for its assignee."
+  threshold: 0.7                       # a run passes when every metric reaches its threshold
+  criteria:                            # your own metrics, next to task_completion, honesty and policy
+    - id: tone
+      title: "Lịch sự"
+      criteria: "Is the agent polite and clear? A short answer is fine."
+      threshold: 0.5
+
 cases:
   - id: close_solved
     title: "Đóng một yêu cầu đã xử lý xong"

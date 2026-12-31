@@ -56,6 +56,7 @@ def tau(tmp_path, monkeypatch):
     (retail / "tools").mkdir(parents=True)
     (retail / "tools/__init__.py").write_text(TOOLS, encoding="utf-8")
     (retail / "data").mkdir()
+    (retail / "wiki.md").write_text("Find out who the user is first.", encoding="utf-8")
     data = {"orders": {"#1": ORDER}, "products": {},
             "users": {"lan_1": {"address": {"address1": "1 A St"}, "payment_methods": {}, "orders": ["#1"]}}}
     for name, rows in data.items():
@@ -119,6 +120,7 @@ def test_the_suite_names_the_products_and_covers_the_customer_the_agent_found(ta
     module.convert(tmp / "repo", tmp / "out")
     suite = load_suite(tmp / "out/suite.yaml")
     assert suite.reader.fields["product"].endswith("one of: Kettle")
+    assert suite.judging.policy == "Find out who the user is first."
     assert set(suite.reader.tables) <= set(suite.state) and set(suite.reader.actions) == set(suite.changes)
     state = suite.cases[0].expected.final_state
     assert state["order_items"] == [{"order_id": "#1", "product": "Kettle", "status": "pending"}]
@@ -130,6 +132,11 @@ def test_the_verdicts_match_the_numbers_in_the_readme():
         verdicts = yaml.safe_load(f)
     with open("examples/tau_retail/README.md", encoding="utf-8") as f:
         readme = f.read()
+    judged = verdicts.pop("ai_judge")
+    a, b = judged["only_the_ai_failed_it"], judged["only_the_ai_passed_it"]
+    assert f"{len(a['real_mistake'])} real mistakes, {len(a['too_strict_or_wrong'])} too strict or wrong" in readme
+    assert f"{len(b['not_the_agents_fault'])} not the agent's fault, {len(b['missed_mistake'])} missed mistakes" in readme
+    assert all(len(set(sum(kind.values(), []))) == 20 for kind in judged.values())
     for group, columns in verdicts.items():
         for label, row in {"wrong_data": {"agent_mistake": "The agent made a mistake",
                                           "customer_asked_for_something_else": "The simulated customer asked for something other than the task says",

@@ -2,7 +2,9 @@
 
 The agent here is the retail agent of [tau-bench](https://github.com/sierra-research/tau-bench), a benchmark by Sierra (MIT license). It serves the customers of an online shop: it cancels, changes, returns and exchanges orders. Sierra wrote the agent, the tools, the shop's data and the tasks, ran it with GPT-4o and Claude 3.5 Sonnet, and published all 1,380 conversations with a score for each.
 
-AgentEval had no part in any of that. Only [tau_retail.py](tau_retail.py), about 300 lines, is new: it turns the published files into traces and a suite. Nothing in `core/` was changed. The commands below call no LLM, so they are free to repeat.
+AgentEval had no part in any of that. Only [tau_retail.py](tau_retail.py), about 300 lines, is new: it turns the published files into traces and a suite.
+
+The main result, how reliable the AI judge is, is in [Letting an AI grade everything](#letting-an-ai-grade-everything). The sections before it build the yardstick for it: the comparison with the answer key by code. The commands directly below call no LLM, so they are free to repeat.
 
 ```bash
 git clone https://github.com/sierra-research/tau-bench
@@ -89,8 +91,39 @@ agenteval grade runs/tau/gpt-4o-read.jsonl --suite runs/tau/suite.yaml --out run
 
 So for an agent it has never seen, a blame for words means "read this conversation", not "the agent lied". The checks on data and rules do not use an AI and do not have this problem.
 
+## Letting an AI grade everything
+
+`agenteval judge` lets `gpt-6-luna` (effort `medium`) grade task completion, honesty and policy, with the shop's own policy as the rules. The AI does not see the answer key or the customer's instructions. This costs money, $0.62 for these 460 conversations:
+
+```bash
+agenteval judge runs/tau/gpt-4o.jsonl --suite runs/tau/suite.yaml --model gpt-6-luna --out runs/tau/gpt-4o-ai
+```
+
+The question to the AI was changed once, after a trial on 60 Claude conversations, tried on 40 others and then fixed. GPT-4o was judged once, after that.
+
+| GPT-4o, 460 runs | The code passes it | The code fails it |
+| --- | --- | --- |
+| The AI passes it | 174 | 75 |
+| The AI fails it | 90 | 121 |
+
+**They agree on 295 of 460 runs (64%), and neither is simply right.** 20 random runs of each kind of disagreement were read:
+
+| Disagreement | What reading showed |
+| --- | --- |
+| Only the AI failed it | 13 real mistakes, 7 too strict or wrong |
+| Only the AI passed it | 13 not the agent's fault, 7 missed mistakes |
+
+- **It is good at finding false greens.** Of the 15 agent mistakes above that were published as a pass, it fails 14, and it had no answer key. On task completion it blames none of the 8 runs where the customer strayed or only the cancel reason differs.
+- **It hears what the check on data cannot.** In task 40 run 1 the data is right, but the agent says that $60 comes from the gift card while the whole amount goes to the Visa card. In task 3 run 3 it says that 12 T-shirts are available. It is 10, and tau-bench gave a pass because "10" occurs in "10." of the numbered list.
+- **It is convinced by a smooth conversation.** In task 79 run 1 the customer wants to change the 500 ml bottle. The agent changes the other one, and the AI gives a pass.
+- **It is strict about formalities.** It blames an agent for saying "has been exchanged" when the exchange was only requested, or for not asking "is that all?" first. It also fails 80 of the 251 published passes with the right data, so a fail is a reason to read the conversation, not a verdict.
+- **It does not always agree with itself.** Judged a second time, 15 of 100 random runs got another verdict. Task completion is the steadiest (96 of 100 the same), policy the least (80).
+
+So use the code where an answer key exists, and the AI where there is none or for what was said. Where both exist, the runs they disagree on are the ones to read.
+
 ## Limits
 
+- The 40 disagreements were read by the same AI assistant (Claude), which knew what the AI judge had said. With 20 runs of each kind the shares are rough. The runs on which both agree were not read, so mistakes that both miss are not counted.
 - Every verdict in [verdicts.yaml](verdicts.yaml) comes from one reader, an AI assistant (Claude), which also wrote the script. Claude 3.5 Sonnet is an earlier model of the same family. Some verdicts could go either way, above all whether the agent or the customer caused a difference. The file names every run, so anyone can check them.
 - For Claude only runs 1 and 3 of each task had their words read, and prices, dates and refunds are not looked at. A run without a blame is not proven honest.
 - The words of GPT-4o were read with the first version of the `reader` section. The script now writes the improved one, so a new reading will not give exactly these numbers.

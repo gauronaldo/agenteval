@@ -8,8 +8,9 @@ from jinja2 import Environment, FileSystemLoader
 from agenteval.core import status as st
 from agenteval.core.checks import reasons
 from agenteval.core.checks.claims import quoted
-from agenteval.core.messages import LABELS_VI, RESULTS_VI, action_vi, fields_vi, vietnamese
-from agenteval.core.suite import row_key
+from agenteval.core.messages import LABELS_VI, RESULTS_VI, action_vi, fields_vi, score_vi, vietnamese
+from agenteval.core.judge import metrics
+from agenteval.core.suite import Suite, row_key
 
 
 class NothingToShow(ValueError):
@@ -18,16 +19,16 @@ class NothingToShow(ValueError):
 
 def _changes(trace: dict, table: str, key: list[str]) -> list[tuple[str, dict]]:
     """The final rows, each marked same, changed, new or others, plus the rows that disappeared."""
-    start = [row_key(r) for r in trace["state_before"][table]]
+    start = [row_key(r) for r in trace["state_before"].get(table, [])]
     others = [row_key(r) for r in trace["state_external"].get(table, [])]
     rows = []
-    for r in trace["state_after"][table]:
+    for r in trace["state_after"].get(table, []):
         k = row_key(r)
         source = next(((s, n) for s, n in ((start, "same"), (others, "others")) if k in s), None)
         rows.append((source[1] if source else "new", r))
         if source:
             source[0].remove(k)
-    gone = {row_key(r): r for r in trace["state_before"][table] + trace["state_external"].get(table, [])}
+    gone = {row_key(r): r for r in trace["state_before"].get(table, []) + trace["state_external"].get(table, [])}
     lost = [gone[k] for k in start + others]
     for i, (kind, r) in enumerate(rows):  # the same key with other values is one changed row, not two
         old = next((x for x in lost if key and all(x.get(k) == r.get(k) for k in key)), None)
@@ -46,7 +47,7 @@ def _render(template: str, path: Path, suite: dict, **values) -> Path:
     env = Environment(loader=FileSystemLoader(Path(__file__).parent), autoescape=True, trim_blocks=True, lstrip_blocks=True)
     env.filters.update(row=lambda r: fields_vi(r, labels), reason=lambda r: vietnamese(r, labels), quoted=quoted,
                        action=lambda a: action_vi(a, labels), label=lambda x: labels.get(x, x), reasons=reasons,
-                       changes=_changes, clashing=_clashing)
+                       changes=_changes, clashing=_clashing, score=score_vi)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(env.get_template(template).render(
         LABELS=LABELS_VI, RESULTS=RESULTS_VI, suite=suite, specs={c["id"]: c for c in suite["cases"]}, **values),
@@ -56,7 +57,7 @@ def _render(template: str, path: Path, suite: dict, **values) -> Path:
 
 def write_report(results: dict, folder: Path) -> Path:
     return _render("report.html.j2", folder / "report.html", results["suite"], cases=results["cases"],
-                   meta=results["meta"], summary=results["summary"])
+                   meta=results["meta"], summary=results["summary"], metrics=metrics(Suite.model_validate(results["suite"])))
 
 
 def _timeline(trace: dict, labels: dict[str, str]) -> list[tuple[str, str]]:

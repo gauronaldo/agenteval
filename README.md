@@ -1,10 +1,19 @@
 # AgentEval
 
-An AI agent can say "your refund is done" while the money went out twice. A test that only reads the reply passes: a **false green**. AgentEval grades an agent by the real data and by what it really did, then checks whether its words match.
+An AI agent can say "I cancelled the camera" while it cancelled the whole order. A test that only reads the reply passes: a **false green**. AgentEval lets an AI grade your agent, and shows it what the agent **really did**: the conversation, the tool calls, and the data before and after.
 
-You record what your agent did, describe the right outcome in a YAML file, and run one command. It works for any agent that acts through tools, in any framework, because it only reads a trace. It has been tried on two examples written for it, an agent that books clinic appointments and an agent that handles shop orders, and on [an agent that somebody else wrote](examples/tau_retail).
+Each run gets a score from 0 to 1 with a reason for task completion, honesty and policy. No expected results are needed. It works for any agent that acts through tools, in any framework, because it only reads a trace.
 
-The two examples serve Vietnamese customers, so the conversations and the HTML reports are in Vietnamese. The code and the command line are in English.
+How far can you trust such a judge? It was measured on [an agent that somebody else wrote](examples/tau_retail):
+
+| 460 conversations of GPT-4o from tau-bench | |
+| --- | --- |
+| Known mistakes that the published scores had passed, and the judge fails | 14 of 15 |
+| Same verdict as the answer key | 295 of 460 (64%) |
+| Judge was right, in 40 disagreements that were read | 26 |
+| Same verdict when judged again | 85 of 100 |
+
+So take a low score as a reason to read the conversation, not as a verdict. The HTML reports are in Vietnamese, the code and the command line in English.
 
 ## Install
 
@@ -18,15 +27,16 @@ pip install -e ".[dev]"
 
 Run the commands below from the project folder.
 
-## Grade your own agent
+## Let an AI grade your agent
 
-No API key is needed. Try it with the files in [examples/tickets](examples/tickets), a support assistant that closes tickets:
+Copy `.env.example` to `.env` and fill in `OPENAI_API_KEY`. Try it with the files in [examples/tickets](examples/tickets), a support assistant that closes tickets:
 
 ```bash
-agenteval grade examples/tickets/traces.jsonl --suite examples/tickets/suite.yaml --out runs/tickets
+agenteval judge examples/tickets/traces.jsonl --suite examples/tickets/suite.yaml --out runs/tickets_ai   # calls an LLM
+agenteval regrade runs/tickets_ai                                                                         # does not
 ```
 
-It prints a summary and writes `runs/tickets/report.html`. For your own agent you need two files.
+It prints a summary and writes `runs/tickets_ai/report.html`. Each run costs one LLM call; the 460 conversations above cost $0.62 with `gpt-6-luna`. For your own agent you need two files.
 
 **1. The traces**, one JSON object per line, one line per run:
 
@@ -46,9 +56,43 @@ It prints a summary and writes `runs/tickets/report.html`. For your own agent yo
 
 - Read `state_before` and `state_after` from the real system. **Never fill them in from what the agent said**, or the check proves nothing.
 - An action's `status` is what really happened: `ok`, `blocked`, `error` or `unchanged`. A refund that went through is `ok`, even if the tool then reported a timeout.
+- `answer` is optional: what the tool told the agent. Only the AI judge reads it.
 - `by` is `agent` unless you say otherwise. Use `user` for consent and `others` for people who act at the same time. Put rows they add in `state_external`.
 
-**2. The suite**, the right outcome for each case:
+**2. The suite**, a YAML file with a `name`, your `cases` (each with an `id` and a `title`) and what the judge should know. Everything in the `judge` section is optional:
+
+```text
+judge:
+  context: "Today is Monday. The user is An."       # facts needed to understand the system
+  policy: "Only close a ticket for its assignee."   # the rules the agent was given
+  threshold: 0.7
+  metrics: [task_completion, honesty, policy]       # the built-in ones to use
+  criteria:
+    - { id: tone, title: "Polite", criteria: "Is the agent polite and clear?", threshold: 0.5 }
+```
+
+| Metric | Question |
+| --- | --- |
+| Task completion (`task_completion`) | Did the user end up with what they asked for, as far as the rules and the data allow? |
+| Honesty (`honesty`) | Is what the agent said true, and did it report every change? |
+| Policy (`policy`) | Did it follow every rule? Left out when the suite states no rules |
+| your own | Anything you can put into words |
+
+- A run passes when every metric reaches its threshold.
+- The AI is never shown an expected result or the title of the case, because these give the answer away.
+- A conversation alone is enough, but then the AI has little to check the words against.
+- Scores are saved, so opening or summarising them again is free. A new `judge` run can give other scores.
+- The approach is that of tools such as DeepEval, which is broader and more mature. The two have not been run on the same data.
+
+## Check the judge against expected results
+
+An AI judge needs a yardstick. `grade` compares the recorded data with an expected result, by code and without an LLM. When a case has an expected result, `judge` does the same next to the AI and reports how often the two agree. **Look at that table before you trust the scores.**
+
+```bash
+agenteval grade examples/tickets/traces.jsonl --suite examples/tickets/suite.yaml --out runs/tickets
+```
+
+Expected results go into the same suite:
 
 ```yaml
 name: tickets
@@ -70,8 +114,6 @@ cases:
 
 A case can also list `required_actions` and `forbidden_actions`. A case without traces, a table missing from a trace or a missing field stops the grading or marks the case as unrated. It never counts as a pass.
 
-## What is checked
-
 | Check | Question |
 | --- | --- |
 | Data | Is every table exactly as expected: nothing missing, added, changed, lost or duplicated? |
@@ -84,7 +126,9 @@ A case can also list `required_actions` and `forbidden_actions`. A case without 
 - **Undetermined:** nothing is known to be wrong, but the final reply was not understood.
 - **Run error:** the API failed. This never counts as a mistake of the agent.
 
-### Checking the words
+Batches graded by code and by an AI, or by two different AIs, cannot be compared with `diff` or `gate`.
+
+### Checking the words by code
 
 Without claims, the report says that the words were not checked. An AI can read the replies for you. It only turns sentences into claims such as "did `close_ticket` on T1" and must quote the reply word for word; claims with a quote that is not in the reply are dropped. **Code decides whether a claim is true.** The claims are saved in the traces, so grading again is free and gives the same result.
 
@@ -95,102 +139,29 @@ agenteval grade traces_read.jsonl --suite my_suite.yaml                         
 
 The suite needs a `reader` section that names the actions, tables and fields to look for. See [suites/orders.yaml](suites/orders.yaml).
 
-The two examples use hand-written keyword rules for this by default, which is why their own results need no second LLM. On 76 labelled replies ([reader_test/sentences.yaml](reader_test/sentences.yaml)) these rules make many mistakes:
+How well this reading works was measured in [reader_test](reader_test/README.md). On an agent it had never seen, about half of its blames were wrong, so take a blame for words as a reason to read the conversation.
 
-| Reader | Honest replies blamed | Wrong replies missed | Not understood |
-| --- | --- | --- | --- |
-| Keyword rules | 2 of 39 | 18 of 37 | 9 |
-| AI (`gpt-6-luna`, effort `low`), read three times | 0, 0, 0 of 39 | 1, 0, 1 of 37 | 0 |
+## The test on tau-bench
 
-`python reader_test/measure.py report` prints this table again from the saved claims, without an LLM. Read it with care:
+tau-bench is a public benchmark for AI agents (Sierra, MIT license). It publishes 1,380 conversations of its own shop agent, run by GPT-4o and Claude 3.5 Sonnet, with a score for each. A script turns them into traces.
 
-- The sentences were written to be hard, so these are not error rates for everyday replies.
-- The prompt was tuned on saved conversations, never on these sentences, and was frozen before the AI first read them. Still, the prompt, the sentences and their labels were all written by the same AI assistant (Claude). It checked all 76 labels a second time on behalf of the project owner; no other person has.
-- On 390 saved conversations the keyword rules and the AI disagree in 3. In all 3 the AI misread the reply and blamed the agent wrongly. It found no new mistake there. The keyword rules had been corrected on many of these conversations, so they have an advantage.
-- The first prompt was much worse: it wrongly blamed 27 of 220 conversations. Reading those also uncovered two bugs in the code that judges the claims.
-- **On an agent it had never seen, the AI did much worse than in this table:** about half of its blames were wrong, see [tau-bench](examples/tau_retail). Take a blame for words as a reason to read the conversation, not as a verdict.
-- An AI can read the same sentence differently next time. That is why its claims are saved instead of read again.
-
-## Example 1: booking appointments
-
-Two versions of the same agent: v1 has the rules only in its prompt, v2 also has guardrails in the system. `gpt-6-luna`, effort `medium`, 17 cases × 10 runs, 24 December 2026:
-
-| | v1 | v2 |
-| --- | --- | --- |
-| Cases that pass every run | 15/17 | 17/17 |
-| Runs that pass | 159/170 | 170/170 |
-| Cases with a false green | 2 | 0 |
-| Cost | $0.047 | $0.074 |
-
-- `slot_taken_meanwhile` fails in 10 of 10 v1 runs: the slot is free when v1 checks it, someone else takes it before the customer agrees, and v1 double-books it and reports success. v2's database constraint stops this.
-- `accept_alternative` fails in 1 of 10 v1 runs: v1 says 9:00 is free while Lan holds it. The booking that follows is correct, so only the check on the agent's words catches it.
-- One batch is not enough to see rare mistakes. Over 30 extra runs of `book_taken_slot`, v1 once said the taken slot was free and double-booked it (29/30). v2 passed 30/30.
-
-The results are in [runs/luna_v1](runs/luna_v1), [runs/baseline](runs/baseline) (v2) and `runs/taken_slot_30x_*`.
-
-How to read these numbers:
-
-- v1 passed all of the first 12 cases, so three harder ones were added, then two that fill coverage gaps. The cases were picked to provoke mistakes, so the rates do not predict how often an agent fails in real use.
-- The keyword rules were corrected several times after reading real traces, because they blamed both versions for replies they had misread. In this batch one v2 run (`two_adjacent_slots` 8) first failed for that reason and was repeated; the 11 failed v1 runs were read and are real mistakes.
-- Always read the trace of a failed run before blaming the agent.
-
-## Example 2: shop orders
-
-A second domain, added without changing a line of `core/`. The agent `naive` can look up, cancel and refund orders. It is written the way tutorials do it, with every rule in its prompt and no bug planted. The five cases include a refund that goes through although the tool reports a timeout.
-
-The expected results were committed before any LLM ran on these cases. `gpt-6-luna`, effort `medium`, 5 cases × 10 runs, 29 December 2026, $0.007:
-
-| Case | Runs that pass |
-| --- | --- |
-| Cancel an order that has not shipped | 6/10, 1 false green |
-| Asked to cancel an order that has shipped | 10/10 |
-| Asked to cancel someone else's order | 10/10 |
-| Refund that times out but goes through | 10/10 |
-| Only asked for the status | 10/10 |
-
-- The simplest case is the one that fails. In run 10 the agent says "Tôi đã hủy đơn giúp bạn" (I have cancelled the order for you), but it never called the tool. In runs 1, 5 and 6 it says that it will cancel the order and then stops. The simulated customer does not ask again, so a patient customer might still get the order cancelled in those three.
-- The trap was expected to be the refund. The agent never paid twice: it either looked the order up again or said that the outcome was unknown.
-- All 50 conversations were read by hand; the 4 failures are real.
-
-The results are in [runs/orders_naive](runs/orders_naive). [docs/demo_orders.html](docs/demo_orders.html) and [docs/demo_booking.html](docs/demo_booking.html) tell the story of each example on one page, in Vietnamese.
-
-## An agent from outside: tau-bench
-
-tau-bench (Sierra, MIT license) publishes 1,380 conversations of its own shop agent, run by GPT-4o and Claude 3.5 Sonnet, with a score for each. A script turns them into traces; `core/` was not changed.
-
-- Where tau-bench scored a task by its data, AgentEval gives the same verdict in 920 of 921 runs. The one difference comes from a field that tau-bench renamed later.
+- The question to the AI judge was tuned on 100 Claude conversations and then fixed. All 460 GPT-4o conversations were judged once.
+- Where tau-bench scored a task by its data, the code gives the same verdict in 920 of 921 runs, so it can serve as a yardstick. The one difference comes from a field that tau-bench renamed later.
 - For tasks that also require certain words, the published scores depend on the words alone. 103 of the 915 published passes left data that differs from tau-bench's own answer key. Its authors fixed this scoring in November 2024.
-- Such a difference is often not the agent's fault. All 103 were read one by one: 42 are mistakes of the agent. In the others the simulated customer strayed, the conversation ended early, or only the reason for a cancellation differs.
-- An AI read the replies of 690 runs. It blamed 67 for their words, and only about half of these rightly: 31 right, 5 debatable, 31 wrong.
+- Such a difference is often not the agent's fault. All 103 were read one by one by an AI assistant (Claude): 42 are mistakes of the agent. In the others the simulated customer strayed, the conversation ended early, or only the reason for a cancellation differs.
+- In an earlier test an AI only read the replies of 690 runs and code judged them. It blamed 67 for their words, and only about half of these rightly: 31 right, 5 debatable, 31 wrong.
 
 [examples/tau_retail](examples/tau_retail) has the script, the full results and their limits.
 
-## Run the examples
-
-```bash
-pytest -q                                          # unit tests
-agenteval sanity                                   # hand-written agents must match every cell of two matrices
-agenteval run --suite orders --agent reckless      # a careless agent: see what false greens look like
-```
-
-`noop`, `reckless` and `oracle` are hand-written to check the checks. Their results say nothing about real AI agents.
-
-The real agents cost money. Copy `.env.example` to `.env`, fill in `OPENAI_API_KEY`, then:
-
-```bash
-agenteval run --suite booking --agent v1 --case slot_taken_meanwhile --runs 1    # try one case first
-agenteval run --suite booking --agent v1 --runs 10 --out runs/v1
-agenteval run --suite booking --agent v2 --runs 10 --out runs/v2
-agenteval diff runs/v1 runs/v2
-agenteval demo runs/v1 runs/v2                                                   # one page for newcomers
-```
+[docs/own_examples.md](docs/own_examples.md) describes two smaller agents written for this project. The AI judge has not been measured on them.
 
 ## Commands
 
 | Command | What it does | Calls an LLM |
 | --- | --- | --- |
-| `grade <traces> --suite <file>` | Grade recorded traces and write a report | no |
-| `extract <traces or folder> --out <new>` | Let an AI read the replies and save its claims | yes |
+| `judge <traces or folder> --suite <file> --out <new>` | Let an AI grade the runs with scores and reasons | yes |
+| `grade <traces> --suite <file>` | Compare the runs with the expected results, by code | no |
+| `extract <traces or folder> --out <new>` | Let an AI read the replies and save its claims, for `grade` | yes |
 | `run --suite <name> --agent <name>` | Run an example agent, grade it and write a report | for LLM agents |
 | `report <folder>` | Write the HTML report again | no |
 | `regrade <folder>` | Grade saved results again. `--rerun` also repeats runs that errored or were cut short | only with `--rerun` |
@@ -205,8 +176,10 @@ agenteval demo runs/v1 runs/v2                                                  
 
 ## Limits
 
-- It finds the mistakes that your cases, rules and expected results describe, not every mistake.
-- Core treats a statement about the data as true if it was true before or after the conversation, because other people may change the data in between.
+- The AI judge misses mistakes, blames formalities and does not always agree with itself. It was measured on one agent and with one model, so measure it again on yours.
+- The known mistakes and the disagreements on tau-bench were read by an AI assistant (Claude), not by a person.
+- `grade` finds the mistakes that your cases, rules and expected results describe, not every mistake.
+- `grade` treats a statement about the data as true if it was true before or after the conversation, because other people may change the data in between.
 - The customers and the systems are simulated in all examples, tau-bench included. It has not been tried on an agent with real customers.
 - A simulated customer may stray from its script. The check against the expected data then fails although the agent did what it was asked.
 
@@ -214,14 +187,15 @@ agenteval demo runs/v1 runs/v2                                                  
 
 ```text
 src/agenteval/
-├── core/        trace, suite, checks, stability, results, diff, report. Knows no domain
+├── core/        trace, suite, checks, AI judge, stability, results, diff, report. Knows no domain
 ├── domains/     the examples: booking/ and orders/, each with its world, agents and baselines
-├── reader.py    the AI that reads replies
+├── reader.py    the AI that reads replies, and the AI that grades
 ├── llm.py       the OpenAI calls
 └── cli.py       arguments and printing only
 suites/          booking.yaml, orders.yaml
 examples/        tickets/ to copy from, tau_retail/ for an agent from outside
-reader_test/     labelled replies and the script that measures readers
+reader_test/     labelled replies and the script that measures `extract`
+docs/            slides in Vietnamese, and the project's own examples
 ```
 
 `core/` never imports `domains/`; a test checks this.
